@@ -151,6 +151,10 @@ export class ProfileService {
     conversationId: string,
     groupId: string | null
   ): Promise<void> {
+    if (SERVERLESS) {
+      return;
+    }
+
     const preCheckConversation =
       window.ConversationController.get(conversationId);
     if (!preCheckConversation) {

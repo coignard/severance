@@ -3125,6 +3125,10 @@ export async function waitThenMaybeUpdateGroup(
   options: MaybeUpdatePropsType,
   { viaFirstStorageSync = false } = {}
 ): Promise<void> {
+  if (SERVERLESS) {
+    return;
+  }
+
   const { conversation } = options;
   const logId = `waitThenMaybeUpdateGroup(${conversation.idForLogging()})`;
 

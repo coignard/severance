@@ -4897,7 +4897,11 @@ export class ConversationModel {
       lastMessagePrefix: notificationData?.emoji,
       lastMessageAuthor: preview ? getMessageAuthorText(preview) : undefined,
       lastMessageStatus: preview
-        ? getMessagePropStatus(preview, ourConversationId)
+        ? getMessagePropStatus(
+            preview,
+            window.ConversationController.get(getMessageAuthorAci(preview))
+              ?.id ?? ourConversationId
+          )
         : undefined,
       lastMessageReceivedAt,
       lastMessageReceivedAtMs,

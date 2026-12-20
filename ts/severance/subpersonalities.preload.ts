@@ -36,7 +36,7 @@ import { isNotNil } from '../util/isNotNil.std.ts';
 import { writeNewAttachmentData } from '../util/migrations.preload.ts';
 import { normalizeAci } from '../util/normalizeAci.std.ts';
 import { markDone } from '../util/registration.dom.ts';
-import { isMe } from '../util/whatTypeOfConversation.dom.ts';
+import { isGroupV2, isMe } from '../util/whatTypeOfConversation.dom.ts';
 
 import AccessRequired = Proto.AccessControl.AccessRequired;
 import MemberRole = Proto.Member.Role;
@@ -139,13 +139,21 @@ export async function ensureLocalAccount(defaultName: string): Promise<void> {
 export async function switchSubpersonality(id: string): Promise<void> {
   const subpersonality = window.ConversationController.get(id);
   strictAssert(subpersonality, 'switchSubpersonality: unknown subpersonality');
+  const aci = subpersonality.getCheckedAci('switchSubpersonality');
 
-  await itemStorage.user.setAciAndDeviceId(
-    subpersonality.getCheckedAci('switchSubpersonality'),
-    DEVICE_ID
-  );
+  await itemStorage.user.setAciAndDeviceId(aci, DEVICE_ID);
   notifyUserChanged(false);
   for (const conversation of window.ConversationController.getAll()) {
+    if (isGroupV2(conversation.attributes)) {
+      const left = !isMember(conversation.attributes, aci);
+      if (Boolean(conversation.get('left')) !== left) {
+        conversation.set({ left });
+        drop(DataWriter.updateConversation(conversation.attributes));
+      }
+      if (!left) {
+        conversation.debouncedUpdateLastMessage();
+      }
+    }
     window.ConversationController.conversationUpdated(
       conversation,
       conversation.attributes
