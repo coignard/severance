@@ -320,7 +320,7 @@
     "description": "Application menu command to show all application windows"
   },
   "icu:appMenuQuit": {
-    "messageformat": "Quit Signal",
+    "messageformat": "Quit Severance",
     "description": "Application menu command to close the application"
   },
   "icu:editMenuUndo": {
@@ -1192,7 +1192,7 @@
     "description": "Title of the window that pops up with Signal Desktop preferences in it"
   },
   "icu:aboutSignalDesktop": {
-    "messageformat": "About Signal Desktop",
+    "messageformat": "About Severance",
     "description": "Item under the Help menu, which opens a small about window"
   },
   "icu:screenShareWindow": {
@@ -1216,7 +1216,7 @@
     "description": "Command in the tray icon menu, to quit the application"
   },
   "icu:signalDesktop": {
-    "messageformat": "Signal Desktop",
+    "messageformat": "Severance",
     "description": "Tooltip for the tray icon"
   },
   "icu:search": {
@@ -1288,7 +1288,7 @@
     "description": "Shown when search could be a valid phone number, with one sub-item that will kick off the search"
   },
   "icu:welcomeToSignal": {
-    "messageformat": "Welcome to Signal"
+    "messageformat": "Welcome to Severance"
   },
   "icu:whatsNew": {
     "messageformat": "See {whatsNew} in this update",
@@ -12829,5 +12829,26 @@
   "icu:WhatsNew__8.36--0--fix": {
     "messageformat": "Your top stickers now have a place to remain stuck. Add any sticker to your list of favorites so it's easy to stick with the ones you love.",
     "description": "(Deleted 2026/11/19) Release notes for 8.36"
+  },
+  "icu:Subpersonalities__title": {
+    "messageformat": "Subpersonalities"
+  },
+  "icu:Subpersonalities__default-name": {
+    "messageformat": "New subpersonality"
+  },
+  "icu:Subpersonalities__add": {
+    "messageformat": "Add subpersonality"
+  },
+  "icu:Subpersonalities__delete": {
+    "messageformat": "Delete subpersonality"
+  },
+  "icu:Subpersonalities__delete-title": {
+    "messageformat": "Delete {name}?"
+  },
+  "icu:Subpersonalities__delete-body": {
+    "messageformat": "Its dialogues will be deleted and it will be removed from groups. Its messages in groups will stay."
+  },
+  "icu:Subpersonalities__composer-placeholder": {
+    "messageformat": "Message as {name}"
   }
 }

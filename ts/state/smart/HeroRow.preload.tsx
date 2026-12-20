@@ -118,7 +118,9 @@ export const SmartHeroRow = memo(function SmartHeroRow({
         id={id}
         isMe={isMe}
         invitesCount={invitesCount}
-        isInSystemContacts={isInSystemContacts(conversation)}
+        isInSystemContacts={
+          conversation.isDialogue || isInSystemContacts(conversation)
+        }
         isGroupNameVerified={isGroupNameVerified}
         isSignalConversation={isSignalConversationValue}
         membersCount={membersCount}

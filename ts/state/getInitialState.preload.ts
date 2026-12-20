@@ -139,7 +139,10 @@ function generateConversationsState(): ConversationsStateType {
     conversationLookup: makeLookup(formattedConversations, 'id'),
     conversationsByE164: makeLookup(formattedConversations, 'e164'),
     conversationsByServiceId: {
-      ...makeLookup(formattedConversations, 'serviceId'),
+      ...makeLookup(
+        formattedConversations.filter(convo => !convo.isDialogue),
+        'serviceId'
+      ),
       ...makeLookup(formattedConversations, 'pni'),
     },
     conversationsByGroupId: makeLookup(formattedConversations, 'groupId'),

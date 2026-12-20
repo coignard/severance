@@ -33,6 +33,7 @@ import {
   getConversationSelector,
   getGroupAdminsSelector,
   getLastEditableMessageId,
+  getMe,
   getMessages,
   getSelectedMessageIds,
   isMissingRequiredProfileSharing,
@@ -205,6 +206,7 @@ export const SmartCompositionArea = memo(function SmartCompositionArea({
   }
 
   const ourConversationId = useSelector(getUserConversationId);
+  const me = useSelector(getMe);
   const bubbleColorResolver = useSelector(getBubbleColorResolver);
 
   const quotedMessageProps = useMemo(() => {
@@ -328,6 +330,9 @@ export const SmartCompositionArea = memo(function SmartCompositionArea({
       lastEditableMessageId={lastEditableMessageId ?? null}
       platform={platform}
       ourConversationId={ourConversationId}
+      placeholder={i18n('icu:Subpersonalities__composer-placeholder', {
+        name: me.titleShortNoDefault ?? me.title,
+      })}
       sendCounter={sendCounter}
       shouldHidePopovers={shouldHidePopovers}
       theme={theme}

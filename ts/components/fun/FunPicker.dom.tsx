@@ -23,6 +23,7 @@ import { FunPanelStickers } from './panels/FunPanelStickers.dom.tsx';
 import { useFunContext } from './FunProvider.dom.tsx';
 import type { ThemeType } from '../../types/Util.std.ts';
 import { FunErrorBoundary } from './base/FunErrorBoundary.dom.tsx';
+import { SERVERLESS } from '../../severance/serverless.std.ts';
 
 /**
  * FunPicker
@@ -104,12 +105,16 @@ export const FunPicker = memo(function FunPicker(
           <FunPickerTab id={FunPickerTabKey.EmojisTab}>
             {i18n('icu:FunPicker__Tab--Emojis')}
           </FunPickerTab>
-          <FunPickerTab id={FunPickerTabKey.StickersTab}>
-            {i18n('icu:FunPicker__Tab--Stickers')}
-          </FunPickerTab>
-          <FunPickerTab id={FunPickerTabKey.GifsTab}>
-            {i18n('icu:FunPicker__Tab--Gifs')}
-          </FunPickerTab>
+          {!SERVERLESS && (
+            <>
+              <FunPickerTab id={FunPickerTabKey.StickersTab}>
+                {i18n('icu:FunPicker__Tab--Stickers')}
+              </FunPickerTab>
+              <FunPickerTab id={FunPickerTabKey.GifsTab}>
+                {i18n('icu:FunPicker__Tab--Gifs')}
+              </FunPickerTab>
+            </>
+          )}
         </FunTabList>
         <FunTabPanel id={FunPickerTabKey.EmojisTab}>
           <FunErrorBoundary>

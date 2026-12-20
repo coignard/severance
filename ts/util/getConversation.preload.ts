@@ -60,6 +60,7 @@ import { getIdentifierHash } from '../Crypto.node.ts';
 import { getAvatarPlaceholderGradient } from '../utils/getAvatarPlaceholderGradient.std.ts';
 import { itemStorage } from '../textsecure/Storage.dom.ts';
 import { getConversationBubbleColor } from './conversationBubbleColor.std.ts';
+import { getDialogueProps } from '../severance/subpersonalities.preload.ts';
 
 const { sortBy } = lodash;
 
@@ -141,7 +142,7 @@ export function getConversation(model: ConversationModel): ConversationType {
   const isItMe = isMe(attributes);
 
   // TODO: DESKTOP-720
-  return {
+  const props: ConversationType = {
     id: attributes.id,
     serviceId: attributes.serviceId,
     pni: attributes.pni,
@@ -199,6 +200,7 @@ export function getConversation(model: ConversationModel): ConversationType {
     reportingToken: attributes.reportingToken,
     removalStage: attributes.removalStage,
     isMe: isItMe,
+    isDialogue: attributes.isDialogue,
     isGroupV1AndDisabled: isGroupV1(attributes),
     isPinned: attributes.isPinned,
     isUntrusted: model.isUntrusted(),
@@ -277,4 +279,6 @@ export function getConversation(model: ConversationModel): ConversationType {
         }),
     voiceNotePlaybackRate: attributes.voiceNotePlaybackRate,
   };
+
+  return attributes.isDialogue ? getDialogueProps(props, attributes) : props;
 }

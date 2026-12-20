@@ -256,6 +256,9 @@ const useProps = (overrideProps: OverridePropsType = {}): PropsType => {
     renderNotificationProfilesMenu: () => (
       <div data-testid="fakeNotificationProfilesMenu" />
     ),
+    renderSubpersonalitySwitcher: () => (
+      <div data-testid="fakeSubpersonalitySwitcher" />
+    ),
     renderRelinkDialog: props => (
       <DialogRelink
         i18n={i18n}

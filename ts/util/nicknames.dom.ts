@@ -9,6 +9,7 @@ export function canHaveNicknameAndNote(
 ): boolean {
   return (
     conversation.type !== 'group' &&
+    !conversation.isDialogue &&
     !isReservedConversation(conversation) &&
     !conversation.isMe
   );

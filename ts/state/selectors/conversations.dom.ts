@@ -54,6 +54,7 @@ import { isGroupInStoryMode } from '../../util/isGroupInStoryMode.std.ts';
 import {
   getIntl,
   getRegionCode,
+  getUserACI,
   getUserConversationId,
   getUserNumber,
 } from './user.std.ts';
@@ -62,8 +63,13 @@ import {
   getGlobalNotifyWhileMuted,
   getPinnedConversationIds,
   getStoriesEnabled,
+  getSubpersonalityIds,
   getUnreadCountBadgeType,
 } from './items.dom.ts';
+import {
+  getMessageFromPerspective,
+  isConversationOfSubpersonality,
+} from '../../severance/perspective.std.ts';
 import { createLogger } from '../../logging/log.std.ts';
 import { TimelineMessageLoadingState } from '../../util/timelineUtil.std.ts';
 import { isReservedConversation } from '../../util/isReservedConversation.dom.ts';
@@ -103,7 +109,7 @@ import { NavTab } from '../../types/Nav.std.ts';
 import { ReadStatus } from '../../messages/MessageReadStatus.std.ts';
 import type { Emoji } from '@signalapp/emoji';
 
-const { isNumber, pick } = lodash;
+const { isNumber, mapValues, pick } = lodash;
 
 const log = createLogger('selectors/conversations');
 
@@ -143,6 +149,24 @@ export const getConversationLookup = createSelector(
   (state: ConversationsStateType): ConversationLookupType => {
     return state.conversationLookup;
   }
+);
+
+const getSubpersonalityConversationLookup = createSelector(
+  getConversationLookup,
+  getUserACI,
+  (conversationLookup, ourAci): ConversationLookupType =>
+    Object.fromEntries(
+      Object.entries(conversationLookup).filter(([, conversation]) =>
+        isConversationOfSubpersonality(conversation, ourAci)
+      )
+    )
+);
+
+const getSubpersonalityLookup = createSelector(
+  getConversationLookup,
+  getSubpersonalityIds,
+  (conversationLookup, subpersonalityIds): ConversationLookupType =>
+    pick(conversationLookup, ...subpersonalityIds)
 );
 
 export const getConversationsByServiceId = createSelector(
@@ -290,10 +314,12 @@ export const getComposeAvatarData = createSelector(
 );
 
 export const getMessages = createSelector(
-  getConversations,
-  (state: ConversationsStateType): MessageLookupType => {
-    return state.messagesLookup;
-  }
+  (state: StateType) => state.conversations.messagesLookup,
+  getUserACI,
+  (messagesLookup, ourAci): MessageLookupType =>
+    mapValues(messagesLookup, message =>
+      getMessageFromPerspective(message, ourAci)
+    )
 );
 export const getMessagesByConversation = createSelector(
   getConversations,
@@ -515,7 +541,7 @@ export const _getLeftPaneLists = ({
 };
 
 export const getLeftPaneLists = createSelector(
-  getConversationLookup,
+  getSubpersonalityConversationLookup,
   getConversationComparator,
   getSelectedConversationId,
   getPinnedConversationIds,
@@ -731,7 +757,7 @@ function canComposeConversation(
 }
 
 const getAllDisplayReadyConversations = createSelector(
-  getConversationLookup,
+  getSubpersonalityConversationLookup,
   (conversationLookup: ConversationLookupType): Array<ConversationType> =>
     Object.values(conversationLookup).filter(
       conversation =>
@@ -846,7 +872,7 @@ export const getAllChatFoldersMutedStats: StateSelector<AllChatFoldersMutedStats
  * @testexport
  */
 export const getComposableContacts = createSelector(
-  getConversationLookup,
+  getSubpersonalityLookup,
   (conversationLookup: ConversationLookupType): Array<ConversationType> => {
     const serviceIdsInGroups = getServiceIdsInGroups(conversationLookup);
     return Object.values(conversationLookup).filter(
@@ -858,7 +884,7 @@ export const getComposableContacts = createSelector(
 );
 
 export const getCandidateContactsForNewGroup = createSelector(
-  getConversationLookup,
+  getSubpersonalityLookup,
   (conversationLookup: ConversationLookupType): Array<ConversationType> => {
     const serviceIdsInGroups = getServiceIdsInGroups(conversationLookup);
     return Object.values(conversationLookup).filter(
@@ -871,7 +897,7 @@ export const getCandidateContactsForNewGroup = createSelector(
 );
 
 export const getComposableGroups = createSelector(
-  getConversationLookup,
+  getSubpersonalityConversationLookup,
   (conversationLookup: ConversationLookupType): Array<ConversationType> => {
     const serviceIdsInGroups = getServiceIdsInGroups(conversationLookup);
     return Object.values(conversationLookup).filter(

@@ -127,6 +127,8 @@ import type {
   SyncStateThunk,
 } from '../types.std.ts';
 import { itemStorage } from '../../textsecure/Storage.dom.ts';
+import { getMessageFromPerspective } from '../../severance/perspective.std.ts';
+import { getConversationIdForSubpersonality } from '../../severance/subpersonalities.preload.ts';
 import {
   getActivePanel,
   getSelectedConversationId,
@@ -1030,7 +1032,13 @@ export function setQuoteByMessageId(
     const canQuote =
       message != null &&
       (isPrivateReply
-        ? canReplyPrivately(message.attributes, conversationSelector)
+        ? canReplyPrivately(
+            getMessageFromPerspective(
+              message.attributes,
+              itemStorage.user.getAci()
+            ),
+            conversationSelector
+          )
         : canReply(
             message.attributes,
             window.ConversationController.getOurConversationIdOrThrow(),
@@ -1146,8 +1154,9 @@ function replyPrivately(
       return;
     }
 
-    await dispatch(setQuoteByMessageId(author.id, messageId));
-    await dispatch(showConversation({ conversationId: author.id }));
+    const conversationId = await getConversationIdForSubpersonality(author.id);
+    await dispatch(setQuoteByMessageId(conversationId, messageId));
+    await dispatch(showConversation({ conversationId }));
   };
 }
 

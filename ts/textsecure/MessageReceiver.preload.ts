@@ -189,6 +189,7 @@ import {
   ServerTimestampMs,
 } from '@signalapp/types';
 import type { ConversationAttributesTypeType } from '../model-types.std.ts';
+import { SERVERLESS } from '../severance/serverless.std.ts';
 
 const { isBoolean, isNumber, isString, noop } = lodash;
 
@@ -508,6 +509,9 @@ export default class MessageReceiver
     this.#stoppingProcessing = undefined;
 
     drop(this.#addCachedMessagesToQueue());
+    if (SERVERLESS) {
+      this.#onEmpty();
+    }
   }
 
   #addCachedMessagesToQueue(): Promise<void> {

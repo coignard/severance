@@ -141,6 +141,13 @@ import { computeGroupNameHash } from './util/Conversation.preload.ts';
 import { Emoji } from '@signalapp/emoji';
 import { areWeInGroupWith } from './util/areWeInGroupWith.dom.ts';
 import { registrationJobQueue } from './jobs/registrationJobQueue.preload.ts';
+import { SERVERLESS } from './severance/serverless.std.ts';
+import {
+  createLocalGroupChangeResponse,
+  encryptProfileKey,
+  getLocalGroupAvatar,
+  storeLocalGroupAvatar,
+} from './severance/groupChanges.node.ts';
 
 import Actions = Proto.GroupChange.Actions;
 import AccessRequired = Proto.AccessControl.AccessRequired;
@@ -386,6 +393,10 @@ async function uploadAvatar(options: {
       },
     });
     const ciphertext = encryptGroupBlob(clientZkGroupCipher, blobPlaintext);
+
+    if (SERVERLESS) {
+      return { data, hash, key: storeLocalGroupAvatar(ciphertext) };
+    }
 
     const key = await makeRequestWithCredentials({
       logId: `uploadGroupAvatar/${logId}`,
@@ -673,6 +684,7 @@ export async function buildAddMembersChange(
 
       const profileKeyCredential =
         await profileService.getProfileKeyCredential(contact);
+      const profileKey = contact.get('profileKey');
 
       const member = {
         userId: encryptServiceId(clientZkGroupCipher, serviceId),
@@ -695,6 +707,19 @@ export async function buildAddMembersChange(
 
         addMembers.push({
           added: { ...member, presentation },
+          joinFromInviteLink: false,
+        });
+      } else if (SERVERLESS && profileKey != null) {
+        addMembers.push({
+          added: {
+            ...member,
+            profileKey: encryptProfileKey(
+              clientZkGroupCipher,
+              profileKey,
+              serviceId
+            ),
+            presentation: null,
+          },
           joinFromInviteLink: false,
         });
       } else {
@@ -1547,6 +1572,14 @@ async function uploadGroupChange({
   groupSecretParamsBase64: string;
   inviteLinkPassword?: string;
 }): Promise<Proto.GroupChangeResponse.Params> {
+  if (SERVERLESS) {
+    return createLocalGroupChangeResponse(
+      actions,
+      groupSecretParamsBase64,
+      itemStorage.user.getCheckedAci()
+    );
+  }
+
   const logId = idForLogging(groupId);
 
   // Ensure we have the credentials we need before attempting GroupsV2 operations
@@ -6040,7 +6073,8 @@ export async function decryptGroupAvatar(
   avatarKey: string,
   secretParamsBase64: string
 ): Promise<Uint8Array<ArrayBuffer>> {
-  const ciphertext = await getGroupAvatar(avatarKey);
+  const ciphertext =
+    getLocalGroupAvatar(avatarKey) ?? (await getGroupAvatar(avatarKey));
   const clientZkGroupCipher = getClientZkGroupCipher(secretParamsBase64);
   const plaintext = decryptGroupBlob(clientZkGroupCipher, ciphertext);
   const blob = Proto.GroupAttributeBlob.decode(plaintext);

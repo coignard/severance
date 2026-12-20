@@ -15,6 +15,7 @@ import { AxoContactList } from '@signalapp/axo/AxoContactList';
 import { Avatar, AvatarSize } from '../../Avatar.dom.tsx';
 import { UserText } from '../../UserText.dom.tsx';
 import { tw } from '@signalapp/axo/tw';
+import { SERVERLESS } from '../../../severance/serverless.std.ts';
 
 export type Props = {
   acceptConversation: (id: string) => void;
@@ -252,8 +253,8 @@ export function ConversationDetailsActions({
       )}
       <List>
         {leaveGroupNode}
-        {blockNode}
-        {reportSpamNode}
+        {!SERVERLESS && blockNode}
+        {!SERVERLESS && reportSpamNode}
       </List>
       {terminateGroupNode && <List>{terminateGroupNode}</List>}
       <AxoConfirmDialog.Root

@@ -10,6 +10,7 @@ import { SECOND } from '../util/durations/index.std.ts';
 import { electronLookup } from '../util/dns.node.ts';
 import { drop } from '../util/drop.std.ts';
 import { SocketStatus } from '../types/SocketStatus.std.ts';
+import { SERVERLESS } from '../severance/serverless.std.ts';
 import type {
   onOffline,
   onOnline,
@@ -47,6 +48,10 @@ export function initializeNetworkObserver(
   getAuthSocketStatus: () => SocketStatus,
   connectionEvents: ConnectionEvents
 ): void {
+  if (SERVERLESS) {
+    return;
+  }
+
   log.info('Initializing network observer');
 
   let onlineStatus = OnlineStatus.Online;

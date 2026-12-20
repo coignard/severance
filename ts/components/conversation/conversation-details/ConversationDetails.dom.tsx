@@ -47,6 +47,7 @@ import { PanelType } from '../../../types/Panels.std.ts';
 import { type CallHistoryGroup } from '../../../types/CallDisposition.std.ts';
 import { NavTab } from '../../../types/Nav.std.ts';
 import { canHaveNicknameAndNote } from '../../../util/nicknames.dom.ts';
+import { SERVERLESS } from '../../../severance/serverless.std.ts';
 import { CallHistoryGroupPanelSection } from './CallHistoryGroupPanelSection.dom.tsx';
 import { InAnotherCallTooltip } from '../InAnotherCallTooltip.dom.tsx';
 import type { ContactModalStateType } from '../../../types/globalModals.std.ts';
@@ -439,7 +440,8 @@ export function ConversationDetails({
               }}
             />
           )}
-          {!conversation.isMe &&
+          {!SERVERLESS &&
+            !conversation.isMe &&
             !isReservedConversation &&
             !isGroupDataDeleted && (
               <>
@@ -670,7 +672,7 @@ export function ConversationDetails({
                 }}
               />
             )}
-            {!isGroup && !conversation.isMe && (
+            {!SERVERLESS && !isGroup && !conversation.isMe && (
               <AxoClickableItem.Root
                 symbol="shield-check"
                 label={i18n('icu:ConversationDetails__viewSafetyNumber')}
@@ -708,7 +710,7 @@ export function ConversationDetails({
 
         {isGroup && !isGroupTerminated && !isGroupDataDeleted && (
           <List>
-            {(isAdmin || hasGroupLink) && (
+            {!SERVERLESS && (isAdmin || hasGroupLink) && (
               <AxoClickableItem.Root
                 symbol="link"
                 label={i18n('icu:ConversationDetails--group-link')}
@@ -763,7 +765,7 @@ export function ConversationDetails({
 
         {!isGroup && !conversation.isMe && !isReservedConversation && (
           <ConversationDetailsGroups
-            contactId={conversation.id}
+            contactId={conversation.serviceId ?? conversation.id}
             i18n={i18n}
             groupsInCommon={groupsInCommon}
             toggleAddUserToAnotherGroupModal={toggleAddUserToAnotherGroupModal}
@@ -771,7 +773,7 @@ export function ConversationDetails({
           />
         )}
 
-        {!conversation.isMe && (
+        {!conversation.isMe && (isGroup || !SERVERLESS) && (
           <ConversationDetailsActions
             acceptConversation={acceptConversation}
             blockConversation={blockConversation}

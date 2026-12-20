@@ -13,6 +13,7 @@ import {
   isGroupV2,
 } from '../util/whatTypeOfConversation.dom.ts';
 import { itemStorage } from '../textsecure/Storage.dom.ts';
+import { isMember } from '../util/groupMembershipUtils.dom.ts';
 
 export function isQuoteAMatch({
   candidateQuotedMessage,
@@ -85,7 +86,10 @@ export function isQuoteAMatch({
     if (quotingConversation == null) {
       return false;
     }
-    if (!isDirectConversation(quotingConversation.attributes)) {
+    if (
+      !isDirectConversation(quotingConversation.attributes) &&
+      !quotingConversation.get('isDialogue')
+    ) {
       return false;
     }
 
@@ -95,7 +99,10 @@ export function isQuoteAMatch({
     }
 
     // if it's an outgoing message, the quote must be authored by the other person in the conversation
-    return authorAci === quotingConversation.getServiceId();
+    return (
+      authorAci === quotingConversation.getServiceId() ||
+      isMember(quotingConversation.attributes, authorAci)
+    );
   }
 
   // For a direct reply, the conversation of the message must match the quoted conversation

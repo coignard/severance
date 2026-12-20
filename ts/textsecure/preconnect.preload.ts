@@ -11,6 +11,7 @@ import { pemToDer } from '../util/pemToDer.std.ts';
 import { drop } from '../util/drop.std.ts';
 import { toLogFormat } from '../types/errors.std.ts';
 import { createLogger } from '../logging/log.std.ts';
+import { SERVERLESS } from '../severance/serverless.std.ts';
 
 const log = createLogger('preconnect');
 
@@ -86,6 +87,10 @@ if (window.SignalContext.config?.serverUrl) {
 
   drop(
     (async () => {
+      if (SERVERLESS) {
+        return;
+      }
+
       try {
         log.info('WebAPI: preconnect start');
         await libsignalNet.preconnectChat();

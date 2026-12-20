@@ -37,6 +37,7 @@ import type { ContactNameColorType } from '../../types/ContactNameColor.std.ts';
 import type { Emoji } from '@signalapp/emoji';
 import { AxoConfirmDialog } from '@signalapp/axo/AxoConfirmDialog';
 import { AxoStackedButton } from '@signalapp/axo/AxoStackedButton';
+import { SERVERLESS } from '../../severance/serverless.std.ts';
 
 const ACCESS_ENUM = Proto.AccessControl.AccessRequired;
 
@@ -180,28 +181,32 @@ export function ContactModal({
               }}
             />
 
-            <InAnotherCallTooltip inAnotherCall={hasActiveCall} i18n={i18n}>
-              <AxoStackedButton.Root
-                symbol="videocamera"
-                label={i18n('icu:video')}
-                discouraged={discouraged}
-                onClick={() => {
-                  hideContactModal();
-                  onOutgoingVideoCallInConversation(conversationId);
-                }}
-              />
-            </InAnotherCallTooltip>
-            <InAnotherCallTooltip inAnotherCall={hasActiveCall} i18n={i18n}>
-              <AxoStackedButton.Root
-                symbol="phone"
-                discouraged={discouraged}
-                label={i18n('icu:ContactModal--voice')}
-                onClick={() => {
-                  hideContactModal();
-                  onOutgoingAudioCallInConversation(conversationId);
-                }}
-              />
-            </InAnotherCallTooltip>
+            {!SERVERLESS && (
+              <>
+                <InAnotherCallTooltip inAnotherCall={hasActiveCall} i18n={i18n}>
+                  <AxoStackedButton.Root
+                    symbol="videocamera"
+                    label={i18n('icu:video')}
+                    discouraged={discouraged}
+                    onClick={() => {
+                      hideContactModal();
+                      onOutgoingVideoCallInConversation(conversationId);
+                    }}
+                  />
+                </InAnotherCallTooltip>
+                <InAnotherCallTooltip inAnotherCall={hasActiveCall} i18n={i18n}>
+                  <AxoStackedButton.Root
+                    symbol="phone"
+                    discouraged={discouraged}
+                    label={i18n('icu:ContactModal--voice')}
+                    onClick={() => {
+                      hideContactModal();
+                      onOutgoingAudioCallInConversation(conversationId);
+                    }}
+                  />
+                </InAnotherCallTooltip>
+              </>
+            )}
           </AxoStackedButton.Row>
         </div>
       );
@@ -530,7 +535,8 @@ export function ContactModal({
                     </button>
                   )}
 
-                  {!contact.isMe &&
+                  {!SERVERLESS &&
+                    !contact.isMe &&
                     (contact.isBlocked ? (
                       <div className="ContactModal__button">
                         <span className="ContactModal__bubble-icon">
@@ -556,7 +562,7 @@ export function ContactModal({
                         <span>{i18n('icu:MessageRequests--block')}</span>
                       </button>
                     ))}
-                  {!contact.isMe && (
+                  {!SERVERLESS && !contact.isMe && (
                     <button
                       type="button"
                       className="ContactModal__button"

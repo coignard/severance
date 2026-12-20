@@ -42,7 +42,7 @@ export function getSourceServiceId(
     return message.sourceServiceId;
   }
 
-  return itemStorage.user.getAci();
+  return message.sourceServiceId ?? itemStorage.user.getAci();
 }
 
 export function getAuthorId(

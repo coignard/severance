@@ -244,6 +244,22 @@ export function CompositionInput(props: Props): ReactElement {
   const inputContainerRef = useRef<HTMLDivElement>(null);
   const quillRef = useRef<Quill>(undefined);
 
+  useEffect(() => {
+    quillRef.current?.root.setAttribute(
+      'data-placeholder',
+      placeholder || i18n('icu:sendMessage')
+    );
+  }, [placeholder, i18n]);
+
+  useEffect(() => {
+    if (mentionCompletionRef.current) {
+      mentionCompletionRef.current.options = {
+        ...mentionCompletionRef.current.options,
+        ourConversationId,
+      };
+    }
+  }, [ourConversationId]);
+
   const propsRef = useRef<Props>(props);
   const canSendRef = useRef<boolean>(false);
   const memberRepositoryRef = useRef<MemberRepository>(new MemberRepository());

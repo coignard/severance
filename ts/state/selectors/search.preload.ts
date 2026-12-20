@@ -361,8 +361,13 @@ export const getMessageSearchResultSelector = createSelector(
           to = conversationSelector(ourConversationId);
         }
       } else if (type === 'outgoing') {
-        from = conversationSelector(ourConversationId);
+        from = conversationSelector(sourceServiceId ?? ourConversationId);
         to = conversationSelector(conversationId);
+        if (to.isDialogue) {
+          to = conversationSelector(
+            to.memberships?.find(({ aci }) => aci !== from.serviceId)?.aci
+          );
+        }
       } else {
         log.warn(`getMessageSearchResultSelector: Got unexpected type ${type}`);
         return undefined;

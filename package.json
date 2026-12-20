@@ -1,10 +1,10 @@
 {
   "$schema": "./package.schema.json",
   "private": true,
-  "name": "signal-desktop",
-  "productName": "Signal",
+  "name": "severance",
+  "productName": "Severance",
   "description": "Private messaging from your desktop",
-  "desktopName": "signal.desktop",
+  "desktopName": "severance.desktop",
   "repository": "https://github.com/signalapp/Signal-Desktop.git",
   "version": "8.39.3",
   "license": "AGPL-3.0-only",
@@ -20,7 +20,7 @@
     "start": "electron .",
     "generate": "run-s generate:phase-0 generate:phase-1",
     "generate:phase-0": "run-s build:protobuf build:emoji-data build:rolldown:prod",
-    "generate:phase-1": "run-p --aggregate-output --print-label build:icu-types build:compact-locales build:styles:prod get-expire-time build:policy-files build:db-schema",
+    "generate:phase-1": "run-p --aggregate-output --print-label build:icu-types build:compact-locales build:styles:prod get-expire-time get-optional-resources build:policy-files build:db-schema",
     "build-release": "pnpm run build",
     "notarize": "echo 'No longer necessary'",
     "get-strings": "node scripts/get-strings.mts && node scripts/gen-nsis-script.mts && node scripts/gen-locales-config.mts && run-p get-strings:locales get-strings:countries get-strings:emoji mark-unusued-strings-deleted && run-p build:compact-locales",
@@ -30,6 +30,7 @@
     "push-strings": "node scripts/remove-strings.mts && node scripts/extract-info-plist-strings.mts && node scripts/push-strings.mts",
     "mark-unusued-strings-deleted": "node scripts/mark-unused-strings-deleted.mts",
     "get-expire-time": "node scripts/get-expire-time.mts",
+    "get-optional-resources": "node scripts/get-optional-resources.mts",
     "build:protobuf": "protopiler --module cjs --output ts/protobuf/compiled.std.js --typedefs ts/protobuf/compiled.std.d.ts protos",
     "clean:protobuf": "rm -f ts/protobuf/compiled.std.d.ts ts/protobuf/compiled.std.js",
     "prepare-beta-build": "node scripts/prepare_beta_build.mts",
@@ -374,7 +375,7 @@
     }
   },
   "build": {
-    "appId": "org.whispersystems.signal-desktop",
+    "appId": "org.severance.desktop",
     "mac": {
       "artifactName": "${name}-mac-${arch}-${version}.${ext}",
       "category": "public.app-category.social-networking",
@@ -512,11 +513,11 @@
       }
     },
     "linux": {
-      "executableName": "signal-desktop",
+      "executableName": "severance",
       "category": "Network;InstantMessaging;Chat",
       "desktop": {
         "entry": {
-          "StartupWMClass": "signal"
+          "StartupWMClass": "severance"
         }
       },
       "artifactName": "${name}_${version}_${arch}.${ext}",
@@ -563,13 +564,6 @@
         "libgtk-3-0",
         "libgbm1",
         "libx11-xcb1"
-      ]
-    },
-    "protocols": {
-      "name": "sgnl-url-scheme",
-      "schemes": [
-        "sgnl",
-        "signalcaptcha"
       ]
     },
     "artifactBuildCompleted": "scripts/artifact-build-completed.mts",
@@ -633,6 +627,7 @@
       "build/country-display-names.json",
       "build/dns-fallback.json",
       "build/optional-resources.json",
+      "build/optional-resources/**",
       "build/jumbomoji.json",
       "node_modules/**",
       "!node_modules/.cache",

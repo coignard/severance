@@ -64,6 +64,7 @@ import { AxoIconButton } from '@signalapp/axo/AxoIconButton';
 import { AxoButton } from '@signalapp/axo/AxoButton';
 import { AxoConfirmDialog } from '@signalapp/axo/AxoConfirmDialog';
 import { getControlOrAltKey } from '../../hooks/useKeyboardShortcuts.dom.tsx';
+import { SERVERLESS } from '../../severance/serverless.std.ts';
 
 function HeaderInfoTitle({
   name,
@@ -930,7 +931,7 @@ function HeaderDropdownMenuContent({
               {i18n('icu:archiveConversation')}
             </AxoDropdownMenu.Item>
           )}
-          {!conversation.isBlocked && !isTerminated && (
+          {!SERVERLESS && !conversation.isBlocked && !isTerminated && (
             <AxoDropdownMenu.Item symbol="block" onSelect={onConversationBlock}>
               {i18n('icu:ConversationHeader__MenuItem--Block')}
             </AxoDropdownMenu.Item>

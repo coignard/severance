@@ -253,6 +253,7 @@ export type Props = Pick<
   | 'onEditorStateChange'
   | 'onTextTooLong'
   | 'ourConversationId'
+  | 'placeholder'
   | 'quotedMessageId'
   | 'sendCounter'
   | 'sortedGroupMembers'
@@ -328,6 +329,7 @@ export const CompositionArea = memo(function CompositionArea({
   onEditorStateChange,
   onTextTooLong,
   ourConversationId,
+  placeholder,
   sendCounter,
   sortedGroupMembers,
   // FunPicker
@@ -1417,6 +1419,7 @@ export const CompositionArea = memo(function CompositionArea({
             onSubmit={handleSubmit}
             onTextTooLong={onTextTooLong}
             ourConversationId={ourConversationId}
+            placeholder={placeholder}
             platform={platform}
             sendCounter={sendCounter}
             shouldHidePopovers={shouldHidePopovers}

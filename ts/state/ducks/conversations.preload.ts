@@ -10,6 +10,10 @@ import type { AttachmentType } from '../../types/Attachment.std.ts';
 import type { StateType as RootStateType } from '../reducer.preload.ts';
 import * as groups from '../../groups.preload.ts';
 import * as joinViaLink from '../../groups/joinViaLink.preload.ts';
+import {
+  createLocalGroup,
+  getConversationIdForSubpersonality,
+} from '../../severance/subpersonalities.preload.ts';
 import { createLogger } from '../../logging/log.std.ts';
 import { calling } from '../../services/calling.preload.ts';
 import { retryPlaceholders } from '../../services/retryPlaceholders.std.ts';
@@ -422,6 +426,7 @@ export type ConversationType = ReadonlyDeep<
     notifyForRepliesIfMuted?: boolean;
     showUnreadReminders?: boolean;
     isMe: boolean;
+    isDialogue?: boolean;
     lastUpdated?: number;
     // This is used by the CompositionInput for @mentions
     sortedGroupMembers?: ReadonlyArray<ConversationType>;
@@ -2998,7 +3003,7 @@ function conversationRemoved(
 }
 
 function createGroup(
-  createGroupV2 = groups.createGroupV2
+  createGroupV2 = createLocalGroup
 ): AsyncStateThunk<
   | CreateGroupPendingActionType
   | CreateGroupFulfilledActionType
@@ -4800,6 +4805,20 @@ export function showConversation({
   switchToAssociatedView,
 }: ShowConversationArgsType): AsyncStateThunk<TargetedConversationChangedActionType> {
   return async (dispatch, getState) => {
+    const subpersonalityConversationId =
+      conversationId &&
+      (await getConversationIdForSubpersonality(conversationId));
+    if (subpersonalityConversationId !== conversationId) {
+      await dispatch(
+        showConversation({
+          conversationId: subpersonalityConversationId,
+          messageId,
+          switchToAssociatedView,
+        })
+      );
+      return;
+    }
+
     const logId = `showConversation/${conversationId}`;
     const { nav } = getState();
     const { selectedLocation: originalLocation } = nav;
@@ -5257,7 +5276,7 @@ export function updateConversationLookups(
   };
   const removedE164s = removed?.map(convo => convo.e164).filter(isNotNil);
   const removedServiceIds = removed
-    ?.map(convo => convo.serviceId)
+    ?.map(convo => (convo.isDialogue ? undefined : convo.serviceId))
     .filter(isNotNil);
   const removedPnis = removed?.map(convo => convo.pni).filter(isNotNil);
   const removedGroupIds = removed?.map(convo => convo.groupId).filter(isNotNil);
@@ -5301,7 +5320,7 @@ export function updateConversationLookups(
     ?.map(convo => [convo.e164, convo])
     .filter(isFirstElementNotNil);
   const addedServiceIds = added
-    ?.map(convo => [convo.serviceId, convo])
+    ?.map(convo => [convo.isDialogue ? undefined : convo.serviceId, convo])
     .filter(isFirstElementNotNil);
   const addedPnis = added
     ?.map(convo => [convo.pni, convo])

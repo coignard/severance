@@ -58,6 +58,7 @@ import { drop } from '../util/drop.std.ts';
 import { AxoSymbol } from '@signalapp/axo/AxoSymbol';
 import { AxoFieldList } from '@signalapp/axo/AxoFieldList';
 import { AxoPanel } from '@signalapp/axo/AxoPanel';
+import { SERVERLESS } from '../severance/serverless.std.ts';
 
 type ProfileEditorData = {
   firstName: string;
@@ -823,7 +824,7 @@ export function ProfileEditor({
             </AxoList.Footer>
           </AxoList.Root>
 
-          {usernameRows}
+          {!SERVERLESS && usernameRows}
         </AxoList.Group>
       </>
     );

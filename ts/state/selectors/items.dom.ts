@@ -40,6 +40,11 @@ export const getPinnedConversationIds = createSelector(
     (state.pinnedConversationIds || []) as Array<string>
 );
 
+export const getSubpersonalityIds = createSelector(
+  getItems,
+  (state: ItemsStateType): ReadonlyArray<string> => state.subpersonalities ?? []
+);
+
 export const getUniversalExpireTimer = createSelector(
   getItems,
   (state: ItemsStateType): DurationInSeconds =>

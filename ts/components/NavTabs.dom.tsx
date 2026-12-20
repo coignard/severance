@@ -13,6 +13,7 @@ import { AxoTooltip } from '@signalapp/axo/AxoTooltip';
 import type { UnreadStats } from '../util/countUnreadStats.std.ts';
 import { getUnreadCountForBadge } from '../util/countUnreadStats.std.ts';
 import type { UnreadCountBadgeType } from '../types/StorageKeys.std.ts';
+import { SERVERLESS } from '../severance/serverless.std.ts';
 
 type NavTabsItemBadgesProps = Readonly<{
   i18n: LocalizerType;
@@ -280,14 +281,16 @@ export function NavTabs({
               unreadCountBadgeType
             )}
           />
-          <NavTabsItem
-            i18n={i18n}
-            id={NavTab.Calls}
-            label={i18n('icu:NavTabs__ItemLabel--Calls')}
-            iconClassName="NavTabs__ItemIcon--Calls"
-            navTabClassName="NavTabs__Item--Calls"
-            unreadCount={unreadCallsCount}
-          />
+          {!SERVERLESS && (
+            <NavTabsItem
+              i18n={i18n}
+              id={NavTab.Calls}
+              label={i18n('icu:NavTabs__ItemLabel--Calls')}
+              iconClassName="NavTabs__ItemIcon--Calls"
+              navTabClassName="NavTabs__Item--Calls"
+              unreadCount={unreadCallsCount}
+            />
+          )}
           {storiesEnabled && (
             <NavTabsItem
               i18n={i18n}

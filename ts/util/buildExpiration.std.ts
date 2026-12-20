@@ -6,6 +6,7 @@ import type { LoggerType } from '../types/Logging.std.ts';
 import { isNotUpdatable } from './version.std.ts';
 import { isInPast } from './timestamp.std.ts';
 import { DAY } from './durations/index.std.ts';
+import { SERVERLESS } from '../severance/serverless.std.ts';
 
 // Must stay in sync with get-expire-time.mts
 const UPDATABLE_BUILD_VALID_DURATION = 60 * DAY;
@@ -61,6 +62,10 @@ export function hasBuildExpired({
   now,
   logger,
 }: HasBuildExpiredOptionsType): boolean {
+  if (SERVERLESS) {
+    return false;
+  }
+
   if (
     getEnvironment() !== Environment.PackagedApp &&
     buildExpirationTimestamp === 0

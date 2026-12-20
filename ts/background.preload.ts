@@ -251,6 +251,9 @@ import { retryPlaceholders } from './services/retryPlaceholders.std.ts';
 import { setBatchingStrategy } from './util/messageBatcher.preload.ts';
 import { parseRemoteClientExpiration } from './util/parseRemoteClientExpiration.std.ts';
 import { addGlobalKeyboardShortcuts } from './services/addGlobalKeyboardShortcuts.preload.ts';
+import { SERVERLESS } from './severance/serverless.std.ts';
+import { ensureLocalAccount } from './severance/subpersonalities.preload.ts';
+import { addSubpersonalityKeyboardShortcuts } from './severance/keyboard.preload.ts';
 import { createEventHandler } from './quill/signal-clipboard/util.dom.ts';
 import { onCallLogEventSync } from './util/onCallLogEventSync.preload.ts';
 import { backupsService } from './services/backups/index.preload.ts';
@@ -1387,6 +1390,7 @@ async function startApp(): Promise<void> {
     });
 
     addGlobalKeyboardShortcuts();
+    addSubpersonalityKeyboardShortcuts();
   }
 
   window.IPC.onSetupAsNewDevice(() => {
@@ -1514,6 +1518,7 @@ async function startApp(): Promise<void> {
 
   async function start() {
     // Storage is ready because `start()` is called from `storage.onready()`
+    await ensureLocalAccount(i18n('icu:Subpersonalities__default-name'));
 
     initializeAllJobQueues({
       server: {
@@ -1869,6 +1874,10 @@ async function startApp(): Promise<void> {
     }
 
     setupNetworkChangeListeners();
+
+    if (SERVERLESS) {
+      messageReceiver?.startProcessingQueue();
+    }
   }
 
   function setupNetworkChangeListeners() {
@@ -2394,7 +2403,9 @@ async function startApp(): Promise<void> {
       void routineProfileRefresher.start();
     }
 
-    drop(calling.prepareCallingAssets());
+    if (!SERVERLESS) {
+      drop(calling.prepareCallingAssets());
+    }
 
     drop(usernameIntegrity.start());
 

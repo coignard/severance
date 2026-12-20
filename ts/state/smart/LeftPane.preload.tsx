@@ -126,6 +126,7 @@ import {
 } from '../selectors/chatFolders.std.ts';
 import { NavTab, SettingsPage } from '../../types/Nav.std.ts';
 import { SmartNotificationProfilesMenu } from './NotificationProfilesMenu.preload.tsx';
+import { SmartSubpersonalitySwitcher } from './SubpersonalitySwitcher.preload.tsx';
 import { getActiveProfile } from '../selectors/notificationProfiles.dom.ts';
 import type { StateSelector } from '../types.std.ts';
 import {
@@ -186,6 +187,10 @@ function renderToastManagerWithMegaphone(
 
 function renderNotificationProfilesMenu(): JSX.Element {
   return <SmartNotificationProfilesMenu />;
+}
+
+function renderSubpersonalitySwitcher(): JSX.Element {
+  return <SmartSubpersonalitySwitcher />;
 }
 
 type ModeSpecificProps = LeftPanePropsType['modeSpecificProps'];
@@ -497,6 +502,7 @@ export const SmartLeftPane = memo(function SmartLeftPane({
       }
       renderNetworkStatus={renderNetworkStatus}
       renderNotificationProfilesMenu={renderNotificationProfilesMenu}
+      renderSubpersonalitySwitcher={renderSubpersonalitySwitcher}
       renderRelinkDialog={renderRelinkDialog}
       renderToastManager={renderToastManager}
       renderUnsupportedOSDialog={renderUnsupportedOSDialog}

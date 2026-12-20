@@ -231,7 +231,7 @@
     "messageformat": "Показать все"
   },
   "icu:appMenuQuit": {
-    "messageformat": "Выйти из Signal"
+    "messageformat": "Выйти из Severance"
   },
   "icu:editMenuUndo": {
     "messageformat": "Отменить"
@@ -888,7 +888,7 @@
     "messageformat": "Редактор наборов стикеров"
   },
   "icu:aboutSignalDesktop": {
-    "messageformat": "О приложении Signal Desktop"
+    "messageformat": "О приложении Severance"
   },
   "icu:screenShareWindow": {
     "messageformat": "Показ экрана"
@@ -906,7 +906,7 @@
     "messageformat": "Выйти"
   },
   "icu:signalDesktop": {
-    "messageformat": "Signal Desktop"
+    "messageformat": "Severance"
   },
   "icu:search": {
     "messageformat": "Поиск"
@@ -960,7 +960,7 @@
     "messageformat": "Поиск по номеру телефона"
   },
   "icu:welcomeToSignal": {
-    "messageformat": "Добро пожаловать в Signal"
+    "messageformat": "Добро пожаловать в Severance"
   },
   "icu:whatsNew": {
     "messageformat": "Посмотрите, {whatsNew} в этом обновлении"
@@ -9675,5 +9675,26 @@
   },
   "icu:WhatsNew__8.36--0--fix": {
     "messageformat": "Теперь у ваших любимых стикеров есть своё место. ★ Добавьте любой стикер в список избранного — чтобы потом легко найти среди других любимых стикеров."
+  },
+  "icu:Subpersonalities__title": {
+    "messageformat": "Субличности"
+  },
+  "icu:Subpersonalities__default-name": {
+    "messageformat": "Новая субличность"
+  },
+  "icu:Subpersonalities__add": {
+    "messageformat": "Добавить субличность"
+  },
+  "icu:Subpersonalities__delete": {
+    "messageformat": "Удалить субличность"
+  },
+  "icu:Subpersonalities__delete-title": {
+    "messageformat": "Удалить {name}?"
+  },
+  "icu:Subpersonalities__delete-body": {
+    "messageformat": "Её диалоги будут удалены, а из групп она будет исключена. Её сообщения в группах останутся."
+  },
+  "icu:Subpersonalities__composer-placeholder": {
+    "messageformat": "Сообщение от имени {name}"
   }
 }

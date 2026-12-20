@@ -399,6 +399,7 @@ export type ConversationAttributesType = {
   // replaced with a message request.
   removalStage?: 'justNotification' | 'messageRequest';
   isPinned?: boolean;
+  isDialogue?: boolean;
   lastMessageDeletedForEveryone?: boolean;
   lastMessageDeletedForEveryoneByAdminAci?: AciString;
   lastMessageAuthorAci?: AciString | null;

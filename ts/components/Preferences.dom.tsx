@@ -115,6 +115,7 @@ import { CallingDeviceSelectionItems } from './CallingDeviceSelectionItems.dom.t
 import { PreferencesList } from './preferences/PreferencesList.dom.tsx';
 import { PreferencesLanguageDialog } from './preferences/PreferencesLanguageDialog.dom.tsx';
 import { DeleteAccountConfirmDialog } from './preferences/DeleteAccountConfirmDialog.dom.tsx';
+import { SERVERLESS } from '../severance/serverless.std.ts';
 
 const { isNumber, noop } = lodash;
 
@@ -1709,14 +1710,16 @@ export function Preferences({
 
     const pageContents = (
       <AxoList.Group>
-        <PreferencesList>
-          <AxoClickableItem.Root
-            label={i18n('icu:Preferences__pnp__row--title')}
-            description={i18n('icu:Preferences__pnp__row--body')}
-            arrow="next"
-            onClick={() => setSettingsLocation({ page: SettingsPage.PNP })}
-          />
-        </PreferencesList>
+        {!SERVERLESS && (
+          <PreferencesList>
+            <AxoClickableItem.Root
+              label={i18n('icu:Preferences__pnp__row--title')}
+              description={i18n('icu:Preferences__pnp__row--body')}
+              arrow="next"
+              onClick={() => setSettingsLocation({ page: SettingsPage.PNP })}
+            />
+          </PreferencesList>
+        )}
         <PreferencesList>
           <AxoClickableItem.Root
             label={i18n('icu:Preferences--blocked')}
@@ -2610,7 +2613,7 @@ export function Preferences({
                   </button>
                 )}
               </div>
-              {(!weArePrimaryDevice || !phoneNumber) && (
+              {!SERVERLESS && (!weArePrimaryDevice || !phoneNumber) && (
                 <PreferencesButton
                   symbol="person-circle"
                   label={i18n('icu:Preferences__button--account')}
@@ -2623,7 +2626,7 @@ export function Preferences({
                   }
                 />
               )}
-              {weArePrimaryDevice && (
+              {!SERVERLESS && weArePrimaryDevice && (
                 <PreferencesButton
                   symbol="device-phone-laptop"
                   label={i18n('icu:Preferences__button--linked-devices')}
@@ -2633,14 +2636,16 @@ export function Preferences({
                   }
                 />
               )}
-              <PreferencesButton
-                symbol="heart"
-                label={i18n('icu:Preferences__button--donate')}
-                current={isDonationsPage(settingsLocation.page)}
-                onClick={() =>
-                  setSettingsLocation({ page: SettingsPage.Donations })
-                }
-              />
+              {!SERVERLESS && (
+                <PreferencesButton
+                  symbol="heart"
+                  label={i18n('icu:Preferences__button--donate')}
+                  current={isDonationsPage(settingsLocation.page)}
+                  onClick={() =>
+                    setSettingsLocation({ page: SettingsPage.Donations })
+                  }
+                />
+              )}
               <div className={tw('mx-3.5 my-2 border-be border-primary')} />
               <PreferencesButton
                 symbol="settings"
@@ -2672,14 +2677,16 @@ export function Preferences({
                   setSettingsLocation({ page: SettingsPage.Chats })
                 }
               />
-              <PreferencesButton
-                symbol="phone"
-                label={i18n('icu:Preferences__button--calls')}
-                current={settingsLocation.page === SettingsPage.Calls}
-                onClick={() =>
-                  setSettingsLocation({ page: SettingsPage.Calls })
-                }
-              />
+              {!SERVERLESS && (
+                <PreferencesButton
+                  symbol="phone"
+                  label={i18n('icu:Preferences__button--calls')}
+                  current={settingsLocation.page === SettingsPage.Calls}
+                  onClick={() =>
+                    setSettingsLocation({ page: SettingsPage.Calls })
+                  }
+                />
+              )}
               <PreferencesButton
                 symbol="bell"
                 label={i18n('icu:Preferences__button--notifications')}
@@ -2711,14 +2718,16 @@ export function Preferences({
                   setSettingsLocation({ page: SettingsPage.DataUsage })
                 }
               />
-              <PreferencesButton
-                symbol="backup"
-                label={i18n('icu:Preferences__button--backups')}
-                current={isBackupPage(settingsLocation.page)}
-                onClick={() =>
-                  setSettingsLocation({ page: SettingsPage.Backups })
-                }
-              />
+              {!SERVERLESS && (
+                <PreferencesButton
+                  symbol="backup"
+                  label={i18n('icu:Preferences__button--backups')}
+                  current={isBackupPage(settingsLocation.page)}
+                  onClick={() =>
+                    setSettingsLocation({ page: SettingsPage.Backups })
+                  }
+                />
+              )}
               {isInternalUser ? (
                 <PreferencesButton
                   symbol="bolt"

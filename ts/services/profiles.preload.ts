@@ -88,6 +88,7 @@ import { isFeaturedEnabledNoRedux } from '../util/isFeatureEnabled.dom.ts';
 import { isProfileFieldTooLong } from '../util/profileFieldLimits.node.ts';
 import { getConversation } from '../util/getConversation.preload.ts';
 import { writeProfile } from './writeProfile.preload.ts';
+import { SERVERLESS } from '../severance/serverless.std.ts';
 
 const log = createLogger('profiles');
 
@@ -258,6 +259,10 @@ export class ProfileService {
   public async getProfileKeyCredential(
     conversation: ConversationModel
   ): Promise<string | null> {
+    if (SERVERLESS) {
+      return null;
+    }
+
     const logId = `getProfileKeyCredential(${conversation.idForLogging()})`;
 
     const serviceId = conversation.getServiceId();

@@ -98,7 +98,11 @@ export function getLastMessage(
     bodyRanges,
     deletedForEveryone: false,
     prefix,
-    status: dropNull(conversationAttrs.lastMessageStatus),
+    status:
+      conversationAttrs.lastMessageAuthorAci == null ||
+      conversationAttrs.lastMessageAuthorAci === ourAci
+        ? dropNull(conversationAttrs.lastMessageStatus)
+        : undefined,
     text,
   };
 }

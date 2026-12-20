@@ -154,6 +154,7 @@ export type StorageAccessType = {
   phoneNumberSharingMode: PhoneNumberSharingMode;
   phoneNumberDiscoverability: PhoneNumberDiscoverability;
   pinnedConversationIds: ReadonlyArray<string>;
+  subpersonalities: ReadonlyArray<string>;
   preferContactAvatars: boolean;
   textFormatting: boolean;
   typingIndicators: boolean;
@@ -412,6 +413,7 @@ export const STORAGE_KEYS_TO_PRESERVE_AFTER_UNLINK = [
   'version',
   'number_id',
   'uuid_id',
+  'subpersonalities',
   'pni',
 
   // Items required for local backups

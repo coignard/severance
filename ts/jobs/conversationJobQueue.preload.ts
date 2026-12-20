@@ -65,6 +65,8 @@ import { parseUnknown } from '../util/schemas.std.ts';
 import { challengeHandler } from '../services/challengeHandler.preload.ts';
 import { sendPinMessage } from './helpers/sendPinMessage.preload.ts';
 import { sendUnpinMessage } from './helpers/sendUnpinMessage.preload.ts';
+import { SERVERLESS } from '../severance/serverless.std.ts';
+import { completeJobLocally } from '../severance/localJobs.dom.ts';
 
 const globalLogger = createLogger('conversationJobQueue');
 
@@ -874,6 +876,11 @@ class ConversationJobQueue extends JobQueue<ConversationQueueJobData> {
     const conversation = window.ConversationController.get(conversationId);
     if (!conversation) {
       throw new Error(`Failed to find conversation ${conversationId}`);
+    }
+
+    if (SERVERLESS) {
+      await completeJobLocally(conversation, data);
+      return undefined;
     }
 
     if (perConversationData?.retryAt && !shouldSendShowCaptcha(type)) {

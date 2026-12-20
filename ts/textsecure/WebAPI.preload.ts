@@ -183,6 +183,10 @@ import { PhoneNumberDiscoverability } from '../util/phoneNumberDiscoverability.s
 import { sleep } from '../util/sleep.std.ts';
 import { exponentialBackoffSleepTime } from '../util/exponentialBackoff.std.ts';
 import { getCapabilities } from '../util/getCapabilities.std.ts';
+import {
+  createServerlessError,
+  SERVERLESS,
+} from '../severance/serverless.std.ts';
 
 const { escapeRegExp, isNumber, throttle } = lodash;
 
@@ -788,6 +792,10 @@ async function _outerAjax<Type extends ResponseType, OutputShape>(
   url: string | null,
   options: PromiseAjaxOptionsType<Type, OutputShape>
 ): Promise<unknown> {
+  if (SERVERLESS) {
+    throw createServerlessError();
+  }
+
   // oxlint-disable-next-line no-param-reassign
   options.stack = new Error().stack; // just in case, save stack here.
 
@@ -1736,6 +1744,10 @@ export async function connect({
   hasStoriesDisabled,
   hasBuildExpired,
 }: WebAPIConnectOptionsType): Promise<void> {
+  if (SERVERLESS) {
+    return;
+  }
+
   bindRemoteConfigToLibsignalNet(
     getLibsignalNet(),
     window.getVersion(),

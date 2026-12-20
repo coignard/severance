@@ -215,6 +215,7 @@ export type PropsType = {
   renderExpiredBuildDialog: (_: DialogExpiredBuildPropsType) => JSX.Element;
   renderLeftPaneChatFolders: () => JSX.Element;
   renderNotificationProfilesMenu: () => JSX.Element;
+  renderSubpersonalitySwitcher: () => JSX.Element;
   renderToastManager: (_: Readonly<SmartToastManagerPropsType>) => JSX.Element;
 } & LookupConversationWithoutServiceIdActionsType;
 
@@ -273,6 +274,7 @@ export function LeftPane({
   renderConversationListItemContextMenu,
   renderNetworkStatus,
   renderNotificationProfilesMenu,
+  renderSubpersonalitySwitcher,
   renderUnsupportedOSDialog,
   renderRelinkDialog,
   renderUpdateDialog,
@@ -861,6 +863,7 @@ export function LeftPane({
       renderToastManager={renderToastManager}
       actions={
         <>
+          {renderSubpersonalitySwitcher()}
           {isNotificationProfileActive && (
             <AxoDropdownMenu.Root>
               <AxoDropdownMenu.Trigger>

@@ -57,6 +57,10 @@ export function getMessageAuthorAci(
   messageAttributes: ReadonlyMessageAttributesType
 ): AciString | null {
   if (isOutgoing(messageAttributes)) {
+    const { sourceServiceId } = messageAttributes;
+    if (isAciString(sourceServiceId)) {
+      return sourceServiceId;
+    }
     return itemStorage.user.getCheckedAci();
   }
   if (isIncoming(messageAttributes)) {

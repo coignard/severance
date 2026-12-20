@@ -149,6 +149,7 @@ import { getFreeDiskSpace } from '../ts/util/getFreeDiskSpace.node.ts';
 import { trackHeapSize } from '../ts/util/oomNotifier.node.ts';
 import { sendDummyKeystroke } from './WindowsNotifications.main.ts';
 import { maybeMigrateSafeStorageBackend } from '../ts/util/linuxPasswordStoreMigration.main.ts';
+import { SERVERLESS } from '../ts/severance/serverless.std.ts';
 
 const { chmod, realpath, writeFile } = fsExtra;
 const { get, pick, isNumber, isBoolean, some, debounce, noop } = lodash;
@@ -2288,7 +2289,9 @@ app.on('ready', async () => {
   await mainProcessLogging.initialize(getMainWindow);
 
   const resourceService = OptionalResourceService.create(
-    join(userDataPath, 'optionalResources')
+    SERVERLESS
+      ? join(rootDir, 'build', 'optional-resources')
+      : join(userDataPath, 'optionalResources')
   );
   await EmojiService.create(resourceService);
   AssetService.create(resourceService);
@@ -2820,25 +2823,6 @@ app.on(
     contents.setWindowOpenHandler(() => ({ action: 'deny' }));
   }
 );
-
-if (!app.isDefaultProtocolClient('sgnl')) {
-  log.info('setting signal as the default app for the sgnl url scheme');
-  app.setAsDefaultProtocolClient('sgnl');
-} else {
-  log.info(
-    'signal is already registered as the default app for the sgnl url scheme.'
-  );
-}
-if (!app.isDefaultProtocolClient('signalcaptcha')) {
-  log.info(
-    'setting signal as the default app for the signalcaptcha url scheme'
-  );
-  app.setAsDefaultProtocolClient('signalcaptcha');
-} else {
-  log.info(
-    'signal is already registered as the default app for the sgnl url scheme.'
-  );
-}
 
 ipc.on('set-badge-count', (_event: Electron.Event, badgeCount: number) => {
   app.setBadgeCount(badgeCount);

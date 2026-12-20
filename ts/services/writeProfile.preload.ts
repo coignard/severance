@@ -46,6 +46,7 @@ import { isAciString } from '../util/isAciString.std.ts';
 import { isSameProfileKeyVersion } from '../util/zkgroup.node.ts';
 import { truncateProfileFields } from '../util/profileFieldLimits.node.ts';
 import { isSharingPhoneNumberWithEverybody } from '../util/phoneNumberSharingMode.dom.ts';
+import { SERVERLESS } from '../severance/serverless.std.ts';
 
 const log = createLogger('writeProfile');
 
@@ -83,6 +84,10 @@ async function writeProfileV1(
   conversation: ConversationType,
   avatarChange: ProfileAvatarChange
 ): Promise<string | null> {
+  if (SERVERLESS) {
+    return null;
+  }
+
   const [profileData, encryptedAvatarData] = await encryptProfileData(
     conversation,
     avatarChange
@@ -110,6 +115,10 @@ async function writeProfileV2(
   avatarChange: ProfileAvatarChange,
   previousProfileKey: string | null
 ): Promise<string | null> {
+  if (SERVERLESS) {
+    return null;
+  }
+
   const {
     aboutEmoji,
     aboutText,
@@ -337,11 +346,6 @@ export async function writeProfile(
   if (avatarChange.type === 'unchanged') {
     log.info('not updating avatar');
   } else if (avatarChange.type === 'update') {
-    strictAssert(
-      uploadedAvatar != null,
-      'writeProfile: missing uploaded avatar'
-    );
-
     const hash = computeHash(avatarChange.avatar);
 
     if (hash !== avatarHash) {
@@ -355,7 +359,9 @@ export async function writeProfile(
       };
     }
 
-    await itemStorage.put('avatarUrl', getProfileAvatarUrl(uploadedAvatar));
+    if (uploadedAvatar != null) {
+      await itemStorage.put('avatarUrl', getProfileAvatarUrl(uploadedAvatar));
+    }
   } else if (rawAvatarPath) {
     log.info('removing avatar');
     await Promise.all([

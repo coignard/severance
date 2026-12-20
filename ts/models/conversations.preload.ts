@@ -300,6 +300,8 @@ import { QualifiedAddress } from '../types/QualifiedAddress.std.ts';
 import { registrationJobQueue } from '../jobs/registrationJobQueue.preload.ts';
 import { areWeInGroupWith } from '../util/areWeInGroupWith.dom.ts';
 import { ourProfileKeyService } from '../services/ourProfileKey.std.ts';
+import { SERVERLESS } from '../severance/serverless.std.ts';
+import { markReadLocally } from '../severance/localJobs.dom.ts';
 
 const { compact, isNumber, throttle, debounce } = lodash;
 
@@ -4532,6 +4534,7 @@ export class ConversationModel {
       ...generateMessageId(incrementMessageCounter()),
       timestamp: now,
       type: 'outgoing',
+      sourceServiceId: itemStorage.user.getCheckedAci(),
       body,
       conversationId: this.id,
       contact,
@@ -5366,6 +5369,9 @@ export class ConversationModel {
     }
   ): Promise<void> {
     await markConversationRead(this.attributes, readMessage, options);
+    if (SERVERLESS && options.sendReadReceipts) {
+      await markReadLocally(this, readMessage);
+    }
     this.throttledUpdateUnread();
   }
 

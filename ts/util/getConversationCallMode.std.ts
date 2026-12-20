@@ -3,11 +3,13 @@
 
 import type { ConversationType } from '../state/ducks/conversations.preload.ts';
 import { CallMode } from '../types/CallDisposition.std.ts';
+import { SERVERLESS } from '../severance/serverless.std.ts';
 
 export const getConversationCallMode = (
   conversation: ConversationType
 ): CallMode | null => {
   if (
+    SERVERLESS ||
     conversation.left ||
     conversation.isBlocked ||
     conversation.isMe ||

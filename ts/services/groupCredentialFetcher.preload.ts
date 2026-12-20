@@ -23,6 +23,7 @@ import { toPniObject, toAciObject } from '../util/ServiceId.node.ts';
 import { createLogger } from '../logging/log.std.ts';
 import * as Bytes from '../Bytes.std.ts';
 import { itemStorage } from '../textsecure/Storage.dom.ts';
+import { SERVERLESS } from '../severance/serverless.std.ts';
 
 const { first, last, sortBy } = lodash;
 
@@ -158,6 +159,10 @@ export function getCheckedCallLinkAuthCredentialsForToday(
 }
 
 export async function maybeFetchNewCredentials(): Promise<void> {
+  if (SERVERLESS) {
+    return;
+  }
+
   const logId = 'maybeFetchNewCredentials';
 
   const maybeAci = itemStorage.user.getAci();
