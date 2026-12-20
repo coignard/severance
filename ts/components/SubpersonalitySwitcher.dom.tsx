@@ -11,6 +11,7 @@ import type { LocalizerType } from '../types/Util.std.ts';
 export type SubpersonalitySwitcherProps = Readonly<{
   i18n: LocalizerType;
   me: ConversationType;
+  platform: string;
   subpersonalities: ReadonlyArray<ConversationType>;
   onSelect: (conversationId: string) => void;
   onAdd: () => void;
@@ -46,6 +47,7 @@ function SubpersonalityAvatar({
 export function SubpersonalitySwitcher({
   i18n,
   me,
+  platform,
   subpersonalities,
   onSelect,
   onAdd,
@@ -53,6 +55,8 @@ export function SubpersonalitySwitcher({
   onDelete,
 }: SubpersonalitySwitcherProps): JSX.Element {
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
+  const shortcutModifier =
+    platform === 'darwin' ? '⌘' : `${i18n('icu:Keyboard--Key--ctrl')}+`;
 
   return (
     <>
@@ -72,10 +76,13 @@ export function SubpersonalitySwitcher({
         </AxoDropdownMenu.Trigger>
         <AxoDropdownMenu.Content>
           <AxoDropdownMenu.Header label={i18n('icu:Subpersonalities__title')} />
-          {subpersonalities.map(subpersonality => (
+          {subpersonalities.map((subpersonality, index) => (
             <AxoDropdownMenu.CustomItem
               key={subpersonality.id}
               textValue={subpersonality.title}
+              keyboardShortcut={
+                index < 9 ? `${shortcutModifier}${index + 1}` : undefined
+              }
               leading={
                 <SubpersonalityAvatar
                   i18n={i18n}

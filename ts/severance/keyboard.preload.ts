@@ -4,72 +4,65 @@ import type { ConversationModel } from '../models/conversations.preload.ts';
 import { isShowingAnyModal } from '../state/selectors/globalModals.std.ts';
 import { shouldShowLightbox } from '../state/selectors/lightbox.std.ts';
 import { getSelectedConversationId } from '../state/selectors/nav.std.ts';
-import { itemStorage } from '../textsecure/Storage.dom.ts';
-import type { AciString } from '../types/ServiceId.std.ts';
 import { drop } from '../util/drop.std.ts';
-import { switchSubpersonality } from './subpersonalities.preload.ts';
+import { isMember } from '../util/groupMembershipUtils.dom.ts';
+import { getSubpersonalityIds, speakAs } from './subpersonalities.preload.ts';
 
-function getSelectedConversation(): ConversationModel | undefined {
+function isOverlayShown(): boolean {
   const state = window.reduxStore.getState();
-  const conversationId = getSelectedConversationId(state);
-  if (
-    conversationId == null ||
-    isShowingAnyModal(state) ||
-    shouldShowLightbox(state)
-  ) {
-    return undefined;
-  }
-  return window.ConversationController.get(conversationId);
+  return isShowingAnyModal(state) || shouldShowLightbox(state);
 }
 
-async function speakAs(conversationId: string, aci: AciString): Promise<void> {
-  await switchSubpersonality(aci);
-  window.reduxActions.composer.setComposerFocus(conversationId);
-
-  const messages =
-    window.reduxStore.getState().conversations.messagesByConversation[
-      conversationId
-    ];
-  const newestMessageId = messages?.messageIds.at(-1);
-  if (messages?.isNearBottom && newestMessageId != null) {
-    window.reduxActions.conversations.markMessageRead(
-      conversationId,
-      newestMessageId
-    );
-  }
+function getNextSpeakerId(conversation: ConversationModel): string | undefined {
+  const memberIds = getSubpersonalityIds().filter(id => {
+    const aci = window.ConversationController.get(id)?.getAci();
+    return aci != null && isMember(conversation.attributes, aci);
+  });
+  const speakerIndex = memberIds.indexOf(
+    window.ConversationController.getOurConversationIdOrThrow()
+  );
+  return memberIds[(speakerIndex + 1) % memberIds.length];
 }
 
 function onTab(event: KeyboardEvent): void {
-  const conversation = getSelectedConversation();
-  const ourAci = itemStorage.user.getAci();
-  const partnerAci = conversation
-    ?.get('membersV2')
-    ?.find(({ aci }) => aci !== ourAci)?.aci;
+  const conversationId = getSelectedConversationId(
+    window.reduxStore.getState()
+  );
+  const conversation =
+    conversationId == null
+      ? undefined
+      : window.ConversationController.get(conversationId);
   if (
-    !conversation?.get('isDialogue') ||
-    partnerAci == null ||
-    document.activeElement?.closest('.CompositionArea') == null ||
+    conversation == null ||
+    isOverlayShown() ||
     document.querySelector('.module-composition-input__suggestions') != null
   ) {
     return;
   }
 
-  event.preventDefault();
-  event.stopPropagation();
-  drop(speakAs(conversation.id, partnerAci));
-}
-
-function onMemberShortcut(event: KeyboardEvent): void {
-  const conversation = getSelectedConversation();
-  if (conversation?.get('type') !== 'group') {
+  const nextId = getNextSpeakerId(conversation);
+  if (
+    nextId == null ||
+    nextId === window.ConversationController.getOurConversationId()
+  ) {
     return;
   }
 
   event.preventDefault();
   event.stopPropagation();
-  const memberAci = conversation.get('membersV2')?.[Number(event.key) - 1]?.aci;
-  if (memberAci != null) {
-    drop(speakAs(conversation.id, memberAci));
+  drop(speakAs(nextId));
+}
+
+function onSubpersonalityShortcut(event: KeyboardEvent): void {
+  if (isOverlayShown()) {
+    return;
+  }
+
+  event.preventDefault();
+  event.stopPropagation();
+  const id = getSubpersonalityIds()[Number(event.key) - 1];
+  if (id != null) {
+    drop(speakAs(id));
   }
 }
 
@@ -78,7 +71,7 @@ export function addSubpersonalityKeyboardShortcuts(): void {
     window,
     {
       Tab: onTab,
-      '$mod+([1-9])': onMemberShortcut,
+      '$mod+([1-9])': onSubpersonalityShortcut,
     },
     {
       capture: true,

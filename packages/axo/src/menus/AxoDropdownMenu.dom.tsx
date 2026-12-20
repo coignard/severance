@@ -292,6 +292,11 @@ export namespace AxoDropdownMenu {
         <AxoBaseMenu.ItemContentSlot>
           <AxoBaseMenu.ItemText>{props.text}</AxoBaseMenu.ItemText>
           {props.suffix}
+          {props.keyboardShortcut && (
+            <AxoBaseMenu.ItemKeyboardShortcut
+              keyboardShortcut={props.keyboardShortcut}
+            />
+          )}
         </AxoBaseMenu.ItemContentSlot>
       </DropdownMenu.Item>
     );

@@ -20,6 +20,7 @@ import {
 } from '../RemoteConfig.std.ts';
 import { DataWriter } from '../sql/Client.dom.ts';
 import type { ConversationType } from '../state/ducks/conversations.preload.ts';
+import { getSelectedConversationId } from '../state/selectors/nav.std.ts';
 import { PROFILE_KEY_LENGTH } from '../textsecure/AccountManager.preload.ts';
 import { itemStorage } from '../textsecure/Storage.dom.ts';
 import { notifyUserChanged } from '../textsecure/storage/User.std.ts';
@@ -157,6 +158,44 @@ export async function switchSubpersonality(id: string): Promise<void> {
     window.ConversationController.conversationUpdated(
       conversation,
       conversation.attributes
+    );
+  }
+}
+
+export async function speakAs(id: string): Promise<void> {
+  if (id === window.ConversationController.getOurConversationId()) {
+    return;
+  }
+
+  const conversationId = getSelectedConversationId(
+    window.reduxStore.getState()
+  );
+  await switchSubpersonality(id);
+  if (conversationId == null) {
+    return;
+  }
+
+  const conversation = window.ConversationController.get(conversationId);
+  if (
+    conversation == null ||
+    !isMember(conversation.attributes, itemStorage.user.getCheckedAci())
+  ) {
+    window.reduxActions.conversations.showConversation({
+      conversationId: undefined,
+    });
+    return;
+  }
+
+  window.reduxActions.composer.setComposerFocus(conversationId);
+  const messages =
+    window.reduxStore.getState().conversations.messagesByConversation[
+      conversationId
+    ];
+  const newestMessageId = messages?.messageIds.at(-1);
+  if (messages?.isNearBottom && newestMessageId != null) {
+    window.reduxActions.conversations.markMessageRead(
+      conversationId,
+      newestMessageId
     );
   }
 }

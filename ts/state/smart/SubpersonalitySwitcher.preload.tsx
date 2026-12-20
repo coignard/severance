@@ -5,6 +5,7 @@ import { SubpersonalitySwitcher } from '../../components/SubpersonalitySwitcher.
 import {
   createSubpersonality,
   deleteSubpersonality,
+  speakAs,
   switchSubpersonality,
 } from '../../severance/subpersonalities.preload.ts';
 import {
@@ -21,12 +22,13 @@ import {
   getMe,
 } from '../selectors/conversations.dom.ts';
 import { getSubpersonalityIds } from '../selectors/items.dom.ts';
-import { getIntl } from '../selectors/user.std.ts';
+import { getIntl, getPlatform } from '../selectors/user.std.ts';
 
 export const SmartSubpersonalitySwitcher = memo(
   function SmartSubpersonalitySwitcher(): JSX.Element {
     const i18n = useSelector(getIntl);
     const me = useSelector(getMe);
+    const platform = useSelector(getPlatform);
     const conversationLookup = useSelector(getConversationLookup);
     const subpersonalityIds = useSelector(getSubpersonalityIds);
     const { showConversation } = useConversationsActions();
@@ -50,16 +52,9 @@ export const SmartSubpersonalitySwitcher = memo(
       [changeLocation]
     );
 
-    const onSelect = useCallback(
-      (conversationId: string) => {
-        if (conversationId === me.id) {
-          return;
-        }
-        drop(switchSubpersonality(conversationId));
-        drop(showConversation({ conversationId: undefined }));
-      },
-      [me.id, showConversation]
-    );
+    const onSelect = useCallback((conversationId: string) => {
+      drop(speakAs(conversationId));
+    }, []);
 
     const onAdd = useCallback(() => {
       drop(
@@ -86,6 +81,7 @@ export const SmartSubpersonalitySwitcher = memo(
       <SubpersonalitySwitcher
         i18n={i18n}
         me={me}
+        platform={platform}
         subpersonalities={subpersonalities}
         onSelect={onSelect}
         onAdd={onAdd}
