@@ -153,6 +153,7 @@ export async function switchSubpersonality(id: string): Promise<void> {
       }
       if (!left) {
         conversation.debouncedUpdateLastMessage();
+        conversation.throttledUpdateUnread();
       }
     }
     window.ConversationController.conversationUpdated(

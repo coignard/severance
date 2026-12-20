@@ -301,7 +301,10 @@ import { registrationJobQueue } from '../jobs/registrationJobQueue.preload.ts';
 import { areWeInGroupWith } from '../util/areWeInGroupWith.dom.ts';
 import { ourProfileKeyService } from '../services/ourProfileKey.std.ts';
 import { SERVERLESS } from '../severance/serverless.std.ts';
-import { markReadLocally } from '../severance/localJobs.dom.ts';
+import {
+  getUnreadLocally,
+  markReadLocally,
+} from '../severance/localJobs.dom.ts';
 
 const { compact, isNumber, throttle, debounce } = lodash;
 
@@ -5387,10 +5390,15 @@ export class ConversationModel {
       storyId: undefined,
       includeStoryReplies: !isGroup(this.attributes),
     };
-    const [unreadCount, unreadMentionsCount] = await Promise.all([
-      DataReader.getTotalUnreadForConversation(this.id, options),
-      DataReader.getTotalUnreadMentionsOfMeForConversation(this.id, options),
-    ]);
+    const [unreadCount, unreadMentionsCount] = SERVERLESS
+      ? await getUnreadLocally(this)
+      : await Promise.all([
+          DataReader.getTotalUnreadForConversation(this.id, options),
+          DataReader.getTotalUnreadMentionsOfMeForConversation(
+            this.id,
+            options
+          ),
+        ]);
 
     // Reads run on a worker pool, so an older run can finish after a newer one
     if (generation !== this.#updateUnreadGeneration) {

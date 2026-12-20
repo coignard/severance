@@ -12,7 +12,9 @@ import type { MessageAttributesType } from '../model-types.std.ts';
 import type { ConversationModel } from '../models/conversations.preload.ts';
 import * as pollVoteUtil from '../polls/util.std.ts';
 import * as reactionUtil from '../reactions/util.std.ts';
+import { DataReader } from '../sql/Client.dom.ts';
 import { itemStorage } from '../textsecure/Storage.dom.ts';
+import { BodyRange } from '../types/BodyRange.std.ts';
 import { PollTerminateSendStatus } from '../types/Polls.dom.ts';
 import { getReadReceiptSetting } from '../util/Settings.dom.ts';
 
@@ -208,4 +210,43 @@ export async function markReadLocally(
     )
   );
   conversation.debouncedUpdateLastMessage();
+}
+
+export async function getUnreadLocally(
+  conversation: ConversationModel
+): Promise<[number, number]> {
+  if (!getReadReceiptSetting()) {
+    return [0, 0];
+  }
+
+  const readerId = window.ConversationController.getOurConversationIdOrThrow();
+  const readerAci = itemStorage.user.getCheckedAci();
+  const messages = await DataReader.getOlderMessagesByConversation({
+    conversationId: conversation.id,
+    includeStoryReplies: false,
+    storyId: undefined,
+  });
+
+  let unreadCount = 0;
+  let unreadMentionsCount = 0;
+  for (const message of messages.toReversed()) {
+    const sendState = message.sendStateByConversationId?.[readerId];
+    if (
+      message.sourceServiceId === readerAci ||
+      (sendState != null && isRead(sendState.status))
+    ) {
+      break;
+    }
+    if (message.type === 'outgoing' && sendState != null) {
+      unreadCount += 1;
+      if (
+        message.bodyRanges?.some(
+          range => BodyRange.isMention(range) && range.mentionAci === readerAci
+        )
+      ) {
+        unreadMentionsCount += 1;
+      }
+    }
+  }
+  return [unreadCount, unreadMentionsCount];
 }
