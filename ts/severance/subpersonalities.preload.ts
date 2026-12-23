@@ -19,7 +19,7 @@ import {
   type ConfigMapType,
   restoreRemoteConfigFromStorage,
 } from '../RemoteConfig.std.ts';
-import { DataWriter } from '../sql/Client.dom.ts';
+import { DataReader, DataWriter } from '../sql/Client.dom.ts';
 import type { ConversationType } from '../state/ducks/conversations.preload.ts';
 import { getSelectedConversationId } from '../state/selectors/nav.std.ts';
 import { PROFILE_KEY_LENGTH } from '../textsecure/AccountManager.preload.ts';
@@ -168,6 +168,16 @@ async function switchNow(
         : undefined
     )
   );
+  const lastMessages = await Promise.all(
+    groups.map(async conversation =>
+      conversation.get('lastMessageAuthorAci') == null
+        ? DataReader.getConversationMessageStats({
+            conversationId: conversation.id,
+            includeStoryReplies: false,
+          })
+        : undefined
+    )
+  );
 
   drop(itemStorage.user.setAciAndDeviceId(reader.aci, DEVICE_ID));
   notifyUserChanged(false);
@@ -186,9 +196,12 @@ async function switchNow(
       );
       drop(DataWriter.updateConversation(conversation.attributes));
     }
-    if (!left && conversation.get('lastMessageAuthorAci') == null) {
-      conversation.debouncedUpdateLastMessage();
-      conversation.debouncedUpdateLastMessage.flush();
+    const { preview, activity } = lastMessages[index] ?? {};
+    if (preview != null) {
+      conversation.set(conversation.getLastMessageData(preview, activity), {
+        noTrigger: true,
+      });
+      drop(DataWriter.updateConversation(conversation.attributes));
     }
   });
   for (const conversation of conversations) {
