@@ -37,7 +37,7 @@ export const SmartLeftPaneConversationListItemContextMenu: FC<RenderConversation
       setPinned,
       onArchive,
       onMoveToInbox,
-      deleteConversation,
+      destroyMessages,
       setMuteExpiration,
     } = useConversationsActions();
     const { updateChatFolderToggleChat } = useChatFolderActions();
@@ -101,7 +101,7 @@ export const SmartLeftPaneConversationListItemContextMenu: FC<RenderConversation
         onUpdateMute={setMuteExpiration}
         onArchive={onArchive}
         onUnarchive={onMoveToInbox}
-        onDelete={deleteConversation}
+        onDelete={destroyMessages}
         onChatFolderOpenCreatePage={handleChatFolderOpenCreatePage}
         onChatFolderToggleChat={handleChatFolderToggleChat}
       >

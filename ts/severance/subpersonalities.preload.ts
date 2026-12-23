@@ -127,6 +127,9 @@ export async function ensureLocalAccount(defaultName: string): Promise<void> {
   await itemStorage.put('remoteConfig', LOCAL_REMOTE_CONFIG);
   restoreRemoteConfigFromStorage({ storage: itemStorage });
   if (itemStorage.user.getAci() != null) {
+    for (const id of getSubpersonalityIds()) {
+      window.ConversationController.get(id)?.set({ profileSharing: true });
+    }
     return;
   }
 
@@ -253,8 +256,11 @@ export async function speakAs(id: string): Promise<void> {
     if (isSpeakerMember) {
       window.reduxActions.composer.setComposerFocus(conversation.id);
     } else if (conversationId != null) {
+      const hasNotes =
+        window.ConversationController.get(id)?.get('active_at') != null;
       window.reduxActions.conversations.showConversation({
-        conversationId: conversationId === ourConversationId ? id : undefined,
+        conversationId:
+          conversationId === ourConversationId && hasNotes ? id : undefined,
       });
     }
   });
