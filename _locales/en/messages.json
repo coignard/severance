@@ -12850,5 +12850,41 @@
   },
   "icu:Subpersonalities__composer-placeholder": {
     "messageformat": "Message as {name}"
+  },
+  "icu:Password__title": {
+    "messageformat": "Password"
+  },
+  "icu:Password__description--unlock": {
+    "messageformat": "Enter your password to open Severance."
+  },
+  "icu:Password__description--encrypt": {
+    "messageformat": "Enter your password once more to encrypt the database. Close this window to go on without a password."
+  },
+  "icu:Password__description--new": {
+    "messageformat": "At least {length, number} characters. If you forget your password, your data cannot be recovered."
+  },
+  "icu:Password__current": {
+    "messageformat": "Current password"
+  },
+  "icu:Password__new": {
+    "messageformat": "New password"
+  },
+  "icu:Password__repeat": {
+    "messageformat": "Repeat password"
+  },
+  "icu:Password__unlock": {
+    "messageformat": "Unlock"
+  },
+  "icu:Password__error--wrong": {
+    "messageformat": "Wrong password"
+  },
+  "icu:Password__error--short": {
+    "messageformat": "The password is shorter than {length, number} characters"
+  },
+  "icu:Password__error--mismatch": {
+    "messageformat": "The passwords do not match"
+  },
+  "icu:Password__busy": {
+    "messageformat": "Please wait…"
   }
 }

@@ -26,6 +26,7 @@ export type MenuActionsType = Readonly<{
   setupAsStandalone: () => unknown;
   showAbout: () => unknown;
   showDebugLog: () => unknown;
+  changePassword: () => unknown;
   showKeyboardShortcuts: () => unknown;
   showSettings: () => unknown;
   showWindow: () => unknown;

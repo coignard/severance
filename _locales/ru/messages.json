@@ -9696,5 +9696,41 @@
   },
   "icu:Subpersonalities__composer-placeholder": {
     "messageformat": "Сообщение от имени {name}"
+  },
+  "icu:Password__title": {
+    "messageformat": "Пароль"
+  },
+  "icu:Password__description--unlock": {
+    "messageformat": "Введите пароль, чтобы открыть Severance."
+  },
+  "icu:Password__description--encrypt": {
+    "messageformat": "Введите пароль ещё раз, чтобы зашифровать базу данных. Закройте это окно, чтобы продолжить без пароля."
+  },
+  "icu:Password__description--new": {
+    "messageformat": "Не менее {length, number} символов. Если вы забудете пароль, данные будет невозможно восстановить."
+  },
+  "icu:Password__current": {
+    "messageformat": "Текущий пароль"
+  },
+  "icu:Password__new": {
+    "messageformat": "Новый пароль"
+  },
+  "icu:Password__repeat": {
+    "messageformat": "Повторите пароль"
+  },
+  "icu:Password__unlock": {
+    "messageformat": "Разблокировать"
+  },
+  "icu:Password__error--wrong": {
+    "messageformat": "Неверный пароль"
+  },
+  "icu:Password__error--short": {
+    "messageformat": "Пароль короче {length, number} символов"
+  },
+  "icu:Password__error--mismatch": {
+    "messageformat": "Пароли не совпадают"
+  },
+  "icu:Password__busy": {
+    "messageformat": "Подождите…"
   }
 }

@@ -887,7 +887,7 @@ export function Preferences({
             value={deviceName}
           />
         </PreferencesList>
-        {weArePrimaryDevice && (
+        {!SERVERLESS && weArePrimaryDevice && (
           <PreferencesList
             label={i18n('icu:Preferences--signal-pin')}
             footerDescription={

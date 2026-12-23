@@ -16,7 +16,7 @@ import { DataReader } from '../sql/Client.dom.ts';
 import { itemStorage } from '../textsecure/Storage.dom.ts';
 import { BodyRange } from '../types/BodyRange.std.ts';
 import { PollTerminateSendStatus } from '../types/Polls.dom.ts';
-import { getReadReceiptSetting } from '../util/Settings.dom.ts';
+import type { AciString } from '../types/ServiceId.std.ts';
 
 const { mapValues } = lodash;
 
@@ -153,43 +153,61 @@ export async function completeJobLocally(
   }
 }
 
+type Reader = Readonly<{ id: string; aci: AciString }>;
+
+function getReader(): Reader {
+  return {
+    id: window.ConversationController.getOurConversationIdOrThrow(),
+    aci: itemStorage.user.getCheckedAci(),
+  };
+}
+
+async function getUnreadMessages(
+  conversationId: string,
+  reader: Reader
+): Promise<Array<MessageAttributesType>> {
+  const messages = await DataReader.getOlderMessagesByConversation({
+    conversationId,
+    includeStoryReplies: false,
+    storyId: undefined,
+  });
+
+  const unread = new Array<MessageAttributesType>();
+  for (const message of messages.toReversed()) {
+    const sendState = message.sendStateByConversationId?.[reader.id];
+    if (
+      message.sourceServiceId === reader.aci ||
+      (sendState != null && isRead(sendState.status))
+    ) {
+      break;
+    }
+    if (message.type === 'outgoing' && sendState != null) {
+      unread.push(message);
+    }
+  }
+  return unread;
+}
+
 export async function markReadLocally(
   conversation: ConversationModel,
-  readMessage: Readonly<{ received_at: number }>
+  readMessage: Readonly<{ received_at: number }>,
+  reader = getReader()
 ): Promise<void> {
-  if (!getReadReceiptSetting()) {
-    return;
-  }
-
-  const readerId = window.ConversationController.getOurConversationIdOrThrow();
-  const readerAci = itemStorage.user.getCheckedAci();
-  const { messagesByConversation, messagesLookup } =
-    window.reduxStore.getState().conversations;
-  const unreadIds = (
-    messagesByConversation[conversation.id]?.messageIds ?? []
-  ).filter(id => {
-    const message = messagesLookup[id];
-    const sendState = message?.sendStateByConversationId?.[readerId];
-    return (
-      message != null &&
-      message.received_at <= readMessage.received_at &&
-      message.sourceServiceId !== readerAci &&
-      sendState != null &&
-      !isRead(sendState.status)
-    );
-  });
-  if (unreadIds.length === 0) {
+  const unread = (await getUnreadMessages(conversation.id, reader)).filter(
+    message => message.received_at <= readMessage.received_at
+  );
+  if (unread.length === 0) {
     return;
   }
 
   const updatedAt = Date.now();
   await Promise.all(
-    unreadIds.map(id =>
+    unread.map(({ id }) =>
       updateMessage(id, message => {
         const readTimestamp = message.editMessageTimestamp ?? message.timestamp;
         return {
           sendStateByConversationId: markReadBy(
-            readerId,
+            reader.id,
             updatedAt,
             message.sendStateByConversationId
           ),
@@ -198,7 +216,7 @@ export async function markReadLocally(
               ? {
                   ...edit,
                   sendStateByConversationId: markReadBy(
-                    readerId,
+                    reader.id,
                     updatedAt,
                     edit.sendStateByConversationId
                   ),
@@ -212,41 +230,25 @@ export async function markReadLocally(
   conversation.debouncedUpdateLastMessage();
 }
 
+export async function countUnread(
+  conversationId: string,
+  reader: Reader
+): Promise<[number, number]> {
+  const unread = await getUnreadMessages(conversationId, reader);
+  const mentions = unread.filter(message =>
+    message.bodyRanges?.some(
+      range => BodyRange.isMention(range) && range.mentionAci === reader.aci
+    )
+  );
+  return [unread.length, mentions.length];
+}
+
 export async function getUnreadLocally(
   conversation: ConversationModel
 ): Promise<[number, number]> {
-  if (!getReadReceiptSetting()) {
-    return [0, 0];
-  }
-
-  const readerId = window.ConversationController.getOurConversationIdOrThrow();
-  const readerAci = itemStorage.user.getCheckedAci();
-  const messages = await DataReader.getOlderMessagesByConversation({
-    conversationId: conversation.id,
-    includeStoryReplies: false,
-    storyId: undefined,
-  });
-
-  let unreadCount = 0;
-  let unreadMentionsCount = 0;
-  for (const message of messages.toReversed()) {
-    const sendState = message.sendStateByConversationId?.[readerId];
-    if (
-      message.sourceServiceId === readerAci ||
-      (sendState != null && isRead(sendState.status))
-    ) {
-      break;
-    }
-    if (message.type === 'outgoing' && sendState != null) {
-      unreadCount += 1;
-      if (
-        message.bodyRanges?.some(
-          range => BodyRange.isMention(range) && range.mentionAci === readerAci
-        )
-      ) {
-        unreadMentionsCount += 1;
-      }
-    }
-  }
-  return [unreadCount, unreadMentionsCount];
+  const reader = getReader();
+  const counts = await countUnread(conversation.id, reader);
+  return reader.aci === itemStorage.user.getAci()
+    ? counts
+    : getUnreadLocally(conversation);
 }

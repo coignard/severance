@@ -599,6 +599,10 @@ export class SocketManager {
   }
 
   public async onNavigatorOnline(): Promise<void> {
+    if (SERVERLESS) {
+      return;
+    }
+
     log.info('onNavigatorOnline');
     this.#isNavigatorOffline = false;
     this.#backOff.reset(FIBONACCI_TIMEOUTS);

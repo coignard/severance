@@ -3,14 +3,22 @@ import { tinykeys } from 'tinykeys';
 import type { ConversationModel } from '../models/conversations.preload.ts';
 import { isShowingAnyModal } from '../state/selectors/globalModals.std.ts';
 import { shouldShowLightbox } from '../state/selectors/lightbox.std.ts';
-import { getSelectedConversationId } from '../state/selectors/nav.std.ts';
+import {
+  getSelectedConversationId,
+  getSelectedNavTab,
+} from '../state/selectors/nav.std.ts';
+import { NavTab } from '../types/Nav.std.ts';
 import { drop } from '../util/drop.std.ts';
 import { isMember } from '../util/groupMembershipUtils.dom.ts';
 import { getSubpersonalityIds, speakAs } from './subpersonalities.preload.ts';
 
-function isOverlayShown(): boolean {
+function isSwitchingBlocked(): boolean {
   const state = window.reduxStore.getState();
-  return isShowingAnyModal(state) || shouldShowLightbox(state);
+  return (
+    getSelectedNavTab(state) !== NavTab.Chats ||
+    isShowingAnyModal(state) ||
+    shouldShowLightbox(state)
+  );
 }
 
 function getNextSpeakerId(conversation: ConversationModel): string | undefined {
@@ -34,7 +42,7 @@ function onTab(event: KeyboardEvent): void {
       : window.ConversationController.get(conversationId);
   if (
     conversation == null ||
-    isOverlayShown() ||
+    isSwitchingBlocked() ||
     document.querySelector('.module-composition-input__suggestions') != null
   ) {
     return;
@@ -54,7 +62,7 @@ function onTab(event: KeyboardEvent): void {
 }
 
 function onSubpersonalityShortcut(event: KeyboardEvent): void {
-  if (isOverlayShown()) {
+  if (isSwitchingBlocked()) {
     return;
   }
 
@@ -75,7 +83,7 @@ export function addSubpersonalityKeyboardShortcuts(): void {
     },
     {
       capture: true,
-      ignore: () => false,
+      ignore: event => event.repeat || event.isComposing,
     }
   );
 }

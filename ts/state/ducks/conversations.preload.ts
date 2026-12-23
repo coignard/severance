@@ -4807,7 +4807,7 @@ export function showConversation({
   return async (dispatch, getState) => {
     const subpersonalityConversationId =
       conversationId &&
-      (await getConversationIdForSubpersonality(conversationId));
+      (await getConversationIdForSubpersonality(conversationId, messageId));
     if (subpersonalityConversationId !== conversationId) {
       await dispatch(
         showConversation({

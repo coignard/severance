@@ -1788,6 +1788,10 @@ export function cancelInflightRequests(reason: JobCancelReason): void {
 
 let fetchAgent: Agent | undefined;
 const fetchForLinkPreviews: linkPreviewFetch.FetchFn = async (href, init) => {
+  if (SERVERLESS) {
+    throw createServerlessError();
+  }
+
   if (!fetchAgent) {
     if (proxyUrl) {
       fetchAgent = await createProxyAgent(proxyUrl);

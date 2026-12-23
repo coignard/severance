@@ -169,6 +169,18 @@ const getSubpersonalityLookup = createSelector(
     pick(conversationLookup, ...subpersonalityIds)
 );
 
+export const getSearchableConversations = createSelector(
+  getConversationLookup,
+  getSubpersonalityIds,
+  (conversationLookup, subpersonalityIds): Array<ConversationType> =>
+    Object.values(conversationLookup).filter(
+      conversation =>
+        conversation.type === 'group' ||
+        conversation.isDialogue ||
+        subpersonalityIds.includes(conversation.id)
+    )
+);
+
 export const getConversationsByServiceId = createSelector(
   getConversations,
   (state: ConversationsStateType): ConversationLookupType => {

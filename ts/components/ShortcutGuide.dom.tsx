@@ -107,7 +107,7 @@ function getNavigationShortcuts(i18n: LocalizerType): Array<ShortcutType> {
     },
     {
       id: 'Keyboard--conversation-by-index',
-      description: i18n('icu:Keyboard--conversation-by-index'),
+      description: i18n('icu:Subpersonalities__title'),
       keys: [['commandOrCtrl', '1 to 9']],
     },
     {

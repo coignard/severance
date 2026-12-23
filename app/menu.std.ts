@@ -39,6 +39,7 @@ export const createTemplate = (
     forceUpdate,
     showAbout,
     showDebugLog,
+    changePassword,
     showKeyboardShortcuts,
     showSettings,
     openArtCreator,
@@ -51,6 +52,10 @@ export const createTemplate = (
     {
       label: i18n('icu:mainMenuFile'),
       submenu: [
+        {
+          label: `${i18n('icu:Password__title')}…`,
+          click: changePassword,
+        },
         {
           label: i18n('icu:mainMenuCreateStickers'),
           click: openArtCreator,

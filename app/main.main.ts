@@ -149,7 +149,15 @@ import { getFreeDiskSpace } from '../ts/util/getFreeDiskSpace.node.ts';
 import { trackHeapSize } from '../ts/util/oomNotifier.node.ts';
 import { sendDummyKeystroke } from './WindowsNotifications.main.ts';
 import { maybeMigrateSafeStorageBackend } from '../ts/util/linuxPasswordStoreMigration.main.ts';
-import { SERVERLESS } from '../ts/severance/serverless.std.ts';
+import {
+  createServerlessError,
+  SERVERLESS,
+} from '../ts/severance/serverless.std.ts';
+import {
+  changePassword,
+  unlockDatabase,
+  type PasswordWindowOptions,
+} from '../ts/severance/password.main.ts';
 
 const { chmod, realpath, writeFile } = fsExtra;
 const { get, pick, isNumber, isBoolean, some, debounce, noop } = lodash;
@@ -1938,14 +1946,22 @@ function handleSafeStorageDecryptionError(): 'continue' | 'quit' {
   return 'continue';
 }
 
+async function getPasswordWindowOptions(): Promise<PasswordWindowOptions> {
+  return {
+    i18n: getResolvedMessagesLocale().i18n,
+    backgroundColor: await getBackgroundColor({ ephemeralOnly: true }),
+  };
+}
+
 async function initializeSQL(
-  userDataPath: string
+  userDataPath: string,
+  passwordKey: string | undefined
 ): Promise<{ ok: true; error: undefined } | { ok: false; error: Error }> {
   sqlInitTimeStart = Date.now();
 
   let key: string;
   try {
-    key = getSQLKey();
+    key = passwordKey ?? getSQLKey();
   } catch (error) {
     try {
       // Initialize with *some* key to setup paths
@@ -2304,7 +2320,10 @@ app.on('ready', async () => {
 
   resolveTranslationsLocale();
 
-  sqlInitPromise = initializeSQL(userDataPath);
+  sqlInitPromise = initializeSQL(
+    userDataPath,
+    await unlockDatabase(getSQLKey, await getPasswordWindowOptions())
+  );
 
   // First run: configure Signal to minimize to tray. Additionally, on Windows
   // enable auto-start with start-in-tray so that starting from a Desktop icon
@@ -2601,6 +2620,8 @@ function setupMenu(options?: Partial<CreateTemplateOptionsType>) {
     stageLocalBackupForImport,
     showAbout,
     showDebugLog: showDebugLogWindow,
+    changePassword: async () =>
+      changePassword(await getPasswordWindowOptions()),
     showKeyboardShortcuts,
     showSettings: () => {
       if (!settingsChannel) {
@@ -3108,6 +3129,10 @@ ipc.handle(
 );
 
 ipc.handle('DebugLogs.upload', async (_event, content: string) => {
+  if (SERVERLESS) {
+    throw createServerlessError();
+  }
+
   return uploadDebugLog.upload({
     content,
     appVersion: app.getVersion(),

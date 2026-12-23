@@ -25,6 +25,7 @@ const setupAsNewDevice = stub();
 const setupAsStandalone = stub();
 const showAbout = stub();
 const showDebugLog = stub();
+const changePassword = stub();
 const showKeyboardShortcuts = stub();
 const showSettings = stub();
 const showWindow = stub();
@@ -98,7 +99,7 @@ const getExpectedHelpMenu = (
     ...(includeAbout
       ? ([
           { type: 'separator' },
-          { label: 'About Signal Desktop', click: showAbout },
+          { label: 'About Severance', click: showAbout },
         ] as MenuListType)
       : []),
   ],
@@ -106,9 +107,9 @@ const getExpectedHelpMenu = (
 
 const EXPECTED_MACOS: MenuListType = [
   {
-    label: 'Signal Desktop',
+    label: 'Severance',
     submenu: [
-      { label: 'About Signal Desktop', click: showAbout },
+      { label: 'About Severance', click: showAbout },
       { type: 'separator' },
       {
         label: 'Preferences…',
@@ -122,12 +123,13 @@ const EXPECTED_MACOS: MenuListType = [
       { label: 'Hide Others', role: 'hideOthers' },
       { label: 'Show All', role: 'unhide' },
       { type: 'separator' },
-      { label: 'Quit Signal', role: 'quit' },
+      { label: 'Quit Severance', role: 'quit' },
     ],
   },
   {
     label: '&File',
     submenu: [
+      { label: 'Password…', click: changePassword },
       { label: 'Create/upload sticker pack', click: openArtCreator },
       { type: 'separator' },
       { accelerator: 'CmdOrCtrl+W', label: 'Close Window', role: 'close' },
@@ -153,6 +155,7 @@ const EXPECTED_WINDOWS: MenuListType = [
   {
     label: '&File',
     submenu: [
+      { label: 'Password…', click: changePassword },
       { label: 'Create/upload sticker pack', click: openArtCreator },
       {
         label: 'Preferences…',
@@ -160,7 +163,7 @@ const EXPECTED_WINDOWS: MenuListType = [
         click: showSettings,
       },
       { type: 'separator' },
-      { label: 'Quit Signal', role: 'quit' },
+      { label: 'Quit Severance', role: 'quit' },
     ],
   },
   getExpectedEditMenu(false),
@@ -236,6 +239,7 @@ describe('createTemplate', () => {
     setupAsStandalone,
     showAbout,
     showDebugLog,
+    changePassword,
     showKeyboardShortcuts,
     showSettings,
     showWindow,

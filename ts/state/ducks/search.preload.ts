@@ -28,7 +28,7 @@ import {
   getQuery,
   getSearchConversation,
 } from '../selectors/search.preload.ts';
-import { getAllConversations } from '../selectors/conversations.dom.ts';
+import { getSearchableConversations } from '../selectors/conversations.dom.ts';
 import {
   getIntl,
   getRegionCode,
@@ -403,7 +403,7 @@ const doSearch = debounce(
     const query = getQuery(state);
     const filterByUnread = getFilterByUnread(state);
     const i18n = getIntl(state);
-    const allConversations = getAllConversations(state);
+    const allConversations = getSearchableConversations(state);
     const regionCode = getRegionCode(state);
     const noteToSelf = i18n('icu:noteToSelf').toLowerCase();
     const ourConversationId = getUserConversationId(state);
