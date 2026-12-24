@@ -18,6 +18,7 @@ import { incrementMessageCounter } from '../util/incrementMessageCounter.dom.ts'
 import { isAciString } from '../util/isAciString.std.ts';
 import { strictAssert } from '../util/assert.std.ts';
 import { createLogger } from '../logging/log.std.ts';
+import { SERVERLESS } from '../severance/serverless.std.ts';
 
 const log = createLogger('enqueuePollVoteForSend');
 
@@ -63,7 +64,7 @@ export async function enqueuePollVoteForSend({
     envelopeId: generateUuid(),
     removeFromMessageReceiverCache: () => undefined,
     fromConversationId: ourId,
-    source: PollSource.FromThisDevice,
+    source: SERVERLESS ? PollSource.FromSync : PollSource.FromThisDevice,
     targetAuthorAci,
     targetTimestamp,
     optionIndexes: [...optionIndexes],

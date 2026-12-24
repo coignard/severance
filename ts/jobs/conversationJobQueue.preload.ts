@@ -66,7 +66,6 @@ import { challengeHandler } from '../services/challengeHandler.preload.ts';
 import { sendPinMessage } from './helpers/sendPinMessage.preload.ts';
 import { sendUnpinMessage } from './helpers/sendUnpinMessage.preload.ts';
 import { SERVERLESS } from '../severance/serverless.std.ts';
-import { completeJobLocally } from '../severance/localJobs.dom.ts';
 
 const globalLogger = createLogger('conversationJobQueue');
 
@@ -867,6 +866,10 @@ class ConversationJobQueue extends JobQueue<ConversationQueueJobData> {
     }: Readonly<{ data: ConversationQueueJobData; timestamp: number }>,
     { attempt, log }: Readonly<{ attempt: number; log: LoggerType }>
   ): Promise<typeof JOB_STATUS.NEEDS_RETRY | undefined> {
+    if (SERVERLESS) {
+      return undefined;
+    }
+
     const { type, conversationId } = data;
     const isFinalAttempt = attempt >= MAX_ATTEMPTS;
     const perConversationData = this.#perConversationData.get(conversationId);
@@ -876,11 +879,6 @@ class ConversationJobQueue extends JobQueue<ConversationQueueJobData> {
     const conversation = window.ConversationController.get(conversationId);
     if (!conversation) {
       throw new Error(`Failed to find conversation ${conversationId}`);
-    }
-
-    if (SERVERLESS) {
-      await completeJobLocally(conversation, data);
-      return undefined;
     }
 
     if (perConversationData?.retryAt && !shouldSendShowCaptcha(type)) {

@@ -8,7 +8,7 @@ import { createLogger } from '../../logging/log.std.ts';
 import { ForwardMessagesModal } from '../../components/ForwardMessagesModal.dom.tsx';
 import { LinkPreviewSourceType } from '../../types/LinkPreview.std.ts';
 import * as Errors from '../../types/errors.std.ts';
-import { getAllComposableConversations } from '../selectors/conversations.dom.ts';
+import { getForwardableConversations } from '../selectors/conversations.dom.ts';
 import { getIntl, getTheme, getRegionCode } from '../selectors/user.std.ts';
 import { getLinkPreview } from '../selectors/linkPreviews.std.ts';
 import { getPreferredBadgeSelector } from '../selectors/badges.std.ts';
@@ -33,6 +33,7 @@ import type {
 import { getForwardMessagesProps } from '../selectors/globalModals.std.ts';
 import { applyRangesToText } from '../../types/BodyRange.std.ts';
 import { getIsInFullScreenCall } from '../selectors/isInFullScreenCall.std.ts';
+import { getConversationIdForSubpersonality } from '../../severance/subpersonalities.preload.ts';
 
 const log = createLogger('ForwardMessagesModal');
 
@@ -65,7 +66,7 @@ function SmartForwardMessagesModalInner({
 }): JSX.Element | null {
   const { type } = forwardMessagesProps;
 
-  const candidateConversations = useSelector(getAllComposableConversations);
+  const candidateConversations = useSelector(getForwardableConversations);
   const getPreferredBadge = useSelector(getPreferredBadgeSelector);
   const i18n = useSelector(getIntl);
   const linkPreview = useSelector(getLinkPreview)(
@@ -185,7 +186,9 @@ function SmartForwardMessagesModalInner({
 
         const didForwardSuccessfully = await maybeForwardMessages(
           messages,
-          conversationIds
+          await Promise.all(
+            conversationIds.map(id => getConversationIdForSubpersonality(id))
+          )
         );
 
         if (didForwardSuccessfully) {

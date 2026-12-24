@@ -1,92 +1,67 @@
-import { app, BrowserWindow, ipcMain } from 'electron';
+import { app, BrowserWindow, ipcMain, Menu } from 'electron';
 import { randomBytes } from 'node:crypto';
-import { rmSync } from 'node:fs';
+import { once } from 'node:events';
+import { existsSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import PQueue from 'p-queue';
 
 import { userConfig } from '../../app/user_config.main.ts';
-import type { LocalizerType } from '../types/I18N.std.ts';
-import { strictAssert } from '../util/assert.std.ts';
+import * as windowState from '../../app/window_state.std.ts';
+import { createLogger } from '../logging/log.std.ts';
+import { toLogFormat } from '../types/errors.std.ts';
 import { getAppRootDir } from '../util/appRootDir.main.ts';
 import { drop } from '../util/drop.std.ts';
+import OS from '../util/os/osMain.node.ts';
+import { appRelaunch } from '../util/relaunch.main.ts';
 import {
-  MIN_PASSWORD_LENGTH,
-  type PasswordError,
-  type PasswordMode,
-  type PasswordProps,
-} from './password.std.ts';
-import {
-  readKeyFile,
-  unwrapKey,
-  wrapKey,
-  writeKeyFile,
-} from './passwordKey.node.ts';
-import { canOpenDatabase, rekeyDatabase } from './rekey.node.ts';
+  canOpenDatabase,
+  deriveKey,
+  readSalt,
+  rekeyDatabase,
+  SALT_LENGTH,
+} from './encryption.node.ts';
+import { unwrapLegacyKey } from './legacyKey.node.ts';
+import type { PasswordMode } from './password.std.ts';
 
-const CHANNEL = 'severance:password';
+const log = createLogger('password');
 
-function getKeyFilePath(): string {
-  return join(app.getPath('userData'), 'key.json');
-}
+const databasePath = join(app.getPath('userData'), 'sql', 'db.sqlite');
+const legacyKeyPath = join(app.getPath('userData'), 'key.json');
 
-function getDatabasePath(): string {
-  return join(app.getPath('userData'), 'sql', 'db.sqlite');
-}
-
-let passwordWindow: BrowserWindow | undefined;
-
-export type PasswordWindowOptions = Readonly<{
-  i18n: LocalizerType;
+type WindowOptions = Readonly<{
   backgroundColor: string;
+  setupMenu: () => void;
 }>;
 
-function getProps(mode: PasswordMode, i18n: LocalizerType): PasswordProps {
-  const isNew = mode === 'set' || mode === 'change';
-  const length = MIN_PASSWORD_LENGTH;
-  return {
-    mode,
-    messages: {
-      title: i18n('icu:Password__title'),
-      description: isNew
-        ? i18n('icu:Password__description--new', { length })
-        : i18n(`icu:Password__description--${mode}`),
-      current: i18n(
-        mode === 'change' ? 'icu:Password__current' : 'icu:Password__title'
-      ),
-      next: i18n('icu:Password__new'),
-      repeat: i18n('icu:Password__repeat'),
-      button: i18n(isNew ? 'icu:save' : 'icu:Password__unlock'),
-      wrong: i18n('icu:Password__error--wrong'),
-      short: i18n('icu:Password__error--short', { length }),
-      mismatch: i18n('icu:Password__error--mismatch'),
-      busy: i18n('icu:Password__busy'),
-    },
-  };
+export function hasPassword(): boolean {
+  return (
+    userConfig.get('encryptedKey') == null && userConfig.get('key') == null
+  );
 }
+
+ipcMain.on('severance:password-request', (_event, mode: PasswordMode) => {
+  userConfig.set('passwordRequest', mode);
+  appRelaunch();
+  app.quit();
+});
 
 async function promptPassword(
   mode: PasswordMode,
-  { i18n, backgroundColor }: PasswordWindowOptions,
-  onSubmit: (
-    current: string,
-    next: string
-  ) => Promise<PasswordError | undefined>
-): Promise<void> {
-  if (passwordWindow != null) {
-    passwordWindow.show();
-    return;
-  }
-
+  { backgroundColor, setupMenu }: WindowOptions,
+  onSubmit: (current: string, next: string) => Promise<string | undefined>
+): Promise<string | undefined> {
   const rootDir = getAppRootDir();
   const window = new BrowserWindow({
-    width: 420,
-    height: { unlock: 230, encrypt: 270, set: 300, change: 345 }[mode],
+    width: 400,
+    height: 560,
+    useContentSize: true,
+    show: false,
     resizable: false,
     minimizable: false,
     maximizable: false,
     fullscreenable: false,
-    title: app.name,
-    autoHideMenuBar: true,
+    titleBarStyle: 'hiddenInset',
     backgroundColor,
     webPreferences: {
       devTools: false,
@@ -97,107 +72,113 @@ async function promptPassword(
       preload: join(rootDir, 'bundles', 'preload', 'password.js'),
     },
   });
-  passwordWindow = window;
+  window.once('ready-to-show', () => window.show());
   window.webContents.on('will-navigate', event => event.preventDefault());
 
-  ipcMain.handle(CHANNEL, async (event, current: unknown, next: unknown) => {
-    strictAssert(
-      event.sender === window.webContents &&
-        typeof current === 'string' &&
-        typeof next === 'string',
-      'promptPassword: unexpected request'
-    );
-    const error = await onSubmit(current, next);
-    if (error == null) {
-      setImmediate(() => window.close());
+  const setSecureInput = (isEnabled: boolean) => {
+    if (OS.isMacOS()) {
+      app.setSecureKeyboardEntryEnabled(isEnabled);
     }
-    return error;
-  });
+  };
+  window.on('focus', () => setSecureInput(true));
+  window.on('blur', () => setSecureInput(false));
+
+  setupMenu();
+  for (const menu of Menu.getApplicationMenu()?.items ?? []) {
+    for (const item of menu.submenu?.items ?? []) {
+      item.enabled = item.role != null;
+    }
+  }
+
+  let key: string | undefined;
+  const queue = new PQueue({ concurrency: 1 });
+  ipcMain.handle('severance:password', (_event, current, next) =>
+    queue.add(async () => {
+      try {
+        key ??= await onSubmit(current, next);
+      } catch (error) {
+        log.error(mode, toLogFormat(error));
+        throw error;
+      }
+      if (key != null && !window.isDestroyed()) {
+        window.close();
+      }
+      return key != null;
+    })
+  );
 
   const url = pathToFileURL(join(rootDir, 'password.html'));
-  url.searchParams.set('props', JSON.stringify(getProps(mode, i18n)));
+  url.searchParams.set('mode', mode);
   drop(window.loadURL(url.href));
+  await once(window, 'closed');
+  setSecureInput(false);
+  ipcMain.removeHandler('severance:password');
+  await queue.onIdle();
+  if (key == null && (mode === 'unlock' || windowState.shouldQuit())) {
+    app.exit();
+    return new Promise(() => undefined);
+  }
+  return key;
+}
 
-  await new Promise<void>(resolve => {
-    window.once('closed', () => resolve());
-  });
-  ipcMain.removeHandler(CHANNEL);
-  passwordWindow = undefined;
+async function encryptDatabase(
+  oldKey: string,
+  password: string
+): Promise<string> {
+  const salt = randomBytes(SALT_LENGTH);
+  const key = await deriveKey(password, salt);
+  rekeyDatabase(databasePath, oldKey, key, salt);
+  return key;
+}
+
+async function findKey(password: string): Promise<string | undefined> {
+  let key = await deriveKey(password, readSalt(databasePath));
+  if (!canOpenDatabase(databasePath, key)) {
+    const legacyKey = await unwrapLegacyKey(legacyKeyPath, password);
+    if (legacyKey == null || !canOpenDatabase(databasePath, legacyKey)) {
+      return undefined;
+    }
+    key = await encryptDatabase(legacyKey, password);
+  }
+  rmSync(legacyKeyPath, { force: true });
+  return key;
 }
 
 export async function unlockDatabase(
-  getLegacyKey: () => string,
-  options: PasswordWindowOptions
+  getConfigKey: () => string,
+  options: WindowOptions
 ): Promise<string | undefined> {
-  const keyFile = readKeyFile(getKeyFilePath());
-  if (keyFile == null) {
-    return undefined;
-  }
-
-  const isEncrypted =
-    userConfig.get('encryptedKey') == null && userConfig.get('key') == null;
+  const isProtected = () =>
+    existsSync(databasePath) &&
+    (hasPassword() || !canOpenDatabase(databasePath, getConfigKey()));
 
   let key: string | undefined;
-  await promptPassword(
-    isEncrypted ? 'unlock' : 'encrypt',
-    options,
-    async password => {
-      const unwrapped = (await unwrapKey(password, keyFile))?.toString('hex');
-      if (unwrapped == null) {
-        return 'wrong';
+  const request = userConfig.get('passwordRequest');
+  if (request != null) {
+    userConfig.set('passwordRequest', undefined);
+    const currentMode = request === 'remove' ? 'remove' : 'change';
+    const mode = isProtected() ? currentMode : 'set';
+    key = await promptPassword(mode, options, async (current, next) => {
+      const oldKey = mode === 'set' ? getConfigKey() : await findKey(current);
+      if (oldKey == null) {
+        return undefined;
       }
-      if (!isEncrypted) {
-        rekeyDatabase(getDatabasePath(), getLegacyKey(), unwrapped);
-        userConfig.set('encryptedKey', undefined);
-        userConfig.set('key', undefined);
+      if (mode !== 'remove') {
+        return encryptDatabase(oldKey, next);
       }
-      key = unwrapped;
-      return undefined;
-    }
-  );
-  if (key != null) {
+      const newKey = getConfigKey();
+      rekeyDatabase(databasePath, oldKey, newKey, randomBytes(SALT_LENGTH));
+      return newKey;
+    });
+  }
+
+  if (!isProtected()) {
     return key;
   }
-
-  if (!isEncrypted && canOpenDatabase(getDatabasePath(), getLegacyKey())) {
-    rmSync(getKeyFilePath());
-    return undefined;
+  key ??= await promptPassword('unlock', options, findKey);
+  if (!hasPassword()) {
+    userConfig.set('encryptedKey', undefined);
+    userConfig.set('key', undefined);
   }
-  app.exit();
-  return new Promise(() => undefined);
-}
-
-export async function changePassword(
-  options: PasswordWindowOptions
-): Promise<void> {
-  const keyFile = readKeyFile(getKeyFilePath());
-
-  let isSet = false;
-  await promptPassword(
-    keyFile == null ? 'set' : 'change',
-    options,
-    async (current, next) => {
-      if (Array.from(next).length < MIN_PASSWORD_LENGTH) {
-        return 'short';
-      }
-      const key =
-        keyFile == null ? randomBytes(32) : await unwrapKey(current, keyFile);
-      if (key == null) {
-        return 'wrong';
-      }
-      const newKeyFile = await wrapKey(next, key);
-      strictAssert(
-        (await unwrapKey(next, newKeyFile))?.equals(key),
-        'changePassword: key check failed'
-      );
-      writeKeyFile(getKeyFilePath(), newKeyFile);
-      isSet = keyFile == null;
-      return undefined;
-    }
-  );
-
-  if (isSet) {
-    app.relaunch();
-    app.quit();
-  }
+  return key;
 }

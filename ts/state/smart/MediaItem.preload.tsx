@@ -18,7 +18,7 @@ import {
   getTheme,
   getUserConversationId,
 } from '../selectors/user.std.ts';
-import { getConversationSelector } from '../selectors/conversations.dom.ts';
+import { selectVoiceNoteTitle } from '../selectors/audioPlayer.preload.ts';
 import { getMediaGalleryState } from '../selectors/mediaGallery.std.ts';
 import { useConversationsActions } from '../ducks/conversations.preload.ts';
 import { SmartMediaContextMenu } from './MediaContextMenu.preload.tsx';
@@ -46,17 +46,14 @@ export const MediaItem = memo(function MediaItem({
   const i18n = useSelector(getIntl);
   const theme = useSelector(getTheme);
   const ourConversationId = useSelector(getUserConversationId);
-  const getConversation = useSelector(getConversationSelector);
+  const getVoiceNoteTitle = useSelector(selectVoiceNoteTitle);
   const { sortOrder } = useSelector(getMediaGalleryState);
 
   const { showConversation } = useConversationsActions();
 
   const { message } = mediaItem;
 
-  const authorTitle =
-    message.type === 'outgoing'
-      ? i18n('icu:you')
-      : getConversation(message.sourceServiceId ?? message.source).title;
+  const authorTitle = getVoiceNoteTitle(message);
 
   const showMessage = useCallback(() => {
     void showConversation({

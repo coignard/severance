@@ -128,7 +128,10 @@ import type {
 } from '../types.std.ts';
 import { itemStorage } from '../../textsecure/Storage.dom.ts';
 import { getMessageFromPerspective } from '../../severance/perspective.std.ts';
-import { getConversationIdForSubpersonality } from '../../severance/subpersonalities.preload.ts';
+import {
+  getConversationIdForSubpersonality,
+  lockSpeaker,
+} from '../../severance/subpersonalities.preload.ts';
 import {
   getActivePanel,
   getSelectedConversationId,
@@ -137,7 +140,7 @@ import { isPoll } from '../../messages/helpers.std.ts';
 import type { Emoji } from '@signalapp/emoji';
 import { isFeaturedEnabledNoRedux } from '../../util/isFeatureEnabled.dom.ts';
 
-const { debounce, isEqual } = lodash;
+const { debounce, isEqual, memoize } = lodash;
 
 const log = createLogger('composer');
 
@@ -321,6 +324,7 @@ export const actions = {
 };
 
 function incrementSendCounter(conversationId: string): IncrementSendActionType {
+  getDebouncedSaveDraft(conversationId).cancel();
   return {
     type: INCREMENT_SEND_COUNTER,
     payload: {
@@ -580,8 +584,10 @@ async function withPreSendChecks(
   const draftAttachments =
     options.draftAttachments ?? conversation.attributes.draftAttachments;
 
+  let unlockSpeaker: (() => void) | undefined;
   try {
     dispatch(updateComposerDisabled(conversationId, true));
+    unlockSpeaker = await lockSpeaker();
 
     try {
       const sendAnyway = await blockSendUntilConversationsAreVerified(
@@ -623,6 +629,7 @@ async function withPreSendChecks(
 
     await body();
   } finally {
+    unlockSpeaker?.();
     dispatch(updateComposerDisabled(conversationId, false));
   }
 
@@ -1337,7 +1344,11 @@ function onEditorStateChange({
       return;
     }
 
-    debouncedSaveDraft(conversationId, messageText, bodyRanges);
+    getDebouncedSaveDraft(conversationId)(
+      conversationId,
+      messageText,
+      bodyRanges
+    );
 
     // If we have attachments, don't add link preview
     if (
@@ -1688,7 +1699,9 @@ export function resetComposer(conversationId: string): ResetComposerActionType {
     },
   };
 }
-const debouncedSaveDraft = debounce(saveDraft, 100);
+const getDebouncedSaveDraft = memoize((_conversationId: string) =>
+  debounce(saveDraft, 100)
+);
 
 function saveDraft(
   conversationId: string,

@@ -44,7 +44,7 @@ export default defineConfig(args => {
           'ts/windows/calldiagnostic/app.dom.tsx!',
           'ts/windows/debuglog/app.dom.tsx!',
           'ts/windows/loading/start.dom.ts!',
-          'ts/windows/password/start.dom.ts!',
+          'ts/windows/password/app.dom.tsx!',
           'ts/windows/pdf/app.dom.tsx!',
           'ts/windows/permissions/app.dom.tsx!',
           'ts/windows/screenShare/app.dom.tsx!',

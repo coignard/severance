@@ -12,7 +12,6 @@ import {
   getConversationSelector,
   getTargetedMessage,
   getSelectedMessageIds,
-  getMessages,
   getCachedConversationMemberColorsSelector,
   getPinnedMessagesMessageIds,
   getSafeConversationWithSameTitle,
@@ -60,7 +59,7 @@ const getTimelineItem = (
     return undefined;
   }
 
-  const messageLookup = getMessages(state);
+  const messageLookup = state.conversations.messagesLookup;
 
   const message = messageLookup[messageId];
   if (!message) {

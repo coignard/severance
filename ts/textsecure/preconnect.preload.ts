@@ -65,7 +65,7 @@ export function getLibsignalNet(): Net.Net {
 }
 
 // Not defined in tests
-if (window.SignalContext.config?.serverUrl) {
+if (!SERVERLESS && window.SignalContext.config?.serverUrl) {
   const { config } = window.SignalContext;
 
   libsignalNet = resolveLibsignalNet(
@@ -87,10 +87,6 @@ if (window.SignalContext.config?.serverUrl) {
 
   drop(
     (async () => {
-      if (SERVERLESS) {
-        return;
-      }
-
       try {
         log.info('WebAPI: preconnect start');
         await libsignalNet.preconnectChat();

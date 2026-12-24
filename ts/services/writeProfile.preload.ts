@@ -85,7 +85,7 @@ async function writeProfileV1(
   avatarChange: ProfileAvatarChange
 ): Promise<string | null> {
   if (SERVERLESS) {
-    return null;
+    return '';
   }
 
   const [profileData, encryptedAvatarData] = await encryptProfileData(
@@ -115,10 +115,6 @@ async function writeProfileV2(
   avatarChange: ProfileAvatarChange,
   previousProfileKey: string | null
 ): Promise<string | null> {
-  if (SERVERLESS) {
-    return null;
-  }
-
   const {
     aboutEmoji,
     aboutText,
@@ -346,6 +342,11 @@ export async function writeProfile(
   if (avatarChange.type === 'unchanged') {
     log.info('not updating avatar');
   } else if (avatarChange.type === 'update') {
+    strictAssert(
+      uploadedAvatar != null,
+      'writeProfile: missing uploaded avatar'
+    );
+
     const hash = computeHash(avatarChange.avatar);
 
     if (hash !== avatarHash) {
@@ -359,9 +360,7 @@ export async function writeProfile(
       };
     }
 
-    if (uploadedAvatar != null) {
-      await itemStorage.put('avatarUrl', getProfileAvatarUrl(uploadedAvatar));
-    }
+    await itemStorage.put('avatarUrl', getProfileAvatarUrl(uploadedAvatar));
   } else if (rawAvatarPath) {
     log.info('removing avatar');
     await Promise.all([

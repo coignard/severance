@@ -24,6 +24,7 @@ import { areWeAdmin } from './areWeAdmin.dom.ts';
 import { isAciString } from './isAciString.std.ts';
 import { itemStorage } from '../textsecure/Storage.dom.ts';
 import { strictAssert } from './assert.std.ts';
+import { SERVERLESS } from '../severance/serverless.std.ts';
 
 const log = createLogger('sendDeleteForEveryoneMessage');
 
@@ -68,7 +69,7 @@ export async function sendDeleteForEveryoneMessage(
   message.set({
     deletedForEveryoneSendStatus: zipObject(
       getRecipientConversationIds(conversationAttributes),
-      repeat(false)
+      repeat(SERVERLESS)
     ),
   });
 

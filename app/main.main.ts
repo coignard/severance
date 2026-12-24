@@ -1,6 +1,7 @@
 // Copyright 2017 Signal Messenger, LLC
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import '../ts/severance/offline.node.ts';
 import { join, normalize, extname, dirname, basename } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import * as os from 'node:os';
@@ -149,15 +150,8 @@ import { getFreeDiskSpace } from '../ts/util/getFreeDiskSpace.node.ts';
 import { trackHeapSize } from '../ts/util/oomNotifier.node.ts';
 import { sendDummyKeystroke } from './WindowsNotifications.main.ts';
 import { maybeMigrateSafeStorageBackend } from '../ts/util/linuxPasswordStoreMigration.main.ts';
-import {
-  createServerlessError,
-  SERVERLESS,
-} from '../ts/severance/serverless.std.ts';
-import {
-  changePassword,
-  unlockDatabase,
-  type PasswordWindowOptions,
-} from '../ts/severance/password.main.ts';
+import { SERVERLESS } from '../ts/severance/serverless.std.ts';
+import { hasPassword, unlockDatabase } from '../ts/severance/password.main.ts';
 
 const { chmod, realpath, writeFile } = fsExtra;
 const { get, pick, isNumber, isBoolean, some, debounce, noop } = lodash;
@@ -1513,7 +1507,7 @@ type DebugLogWindowOptions = {
 };
 
 async function showDebugLogWindow(options: DebugLogWindowOptions = {}) {
-  const newMode = options.mode ?? 'submit';
+  const newMode = options.mode ?? (SERVERLESS ? 'close' : 'submit');
 
   if (debugLogWindow) {
     if (debugLogCurrentMode !== newMode) {
@@ -1946,13 +1940,6 @@ function handleSafeStorageDecryptionError(): 'continue' | 'quit' {
   return 'continue';
 }
 
-async function getPasswordWindowOptions(): Promise<PasswordWindowOptions> {
-  return {
-    i18n: getResolvedMessagesLocale().i18n,
-    backgroundColor: await getBackgroundColor({ ephemeralOnly: true }),
-  };
-}
-
 async function initializeSQL(
   userDataPath: string,
   passwordKey: string | undefined
@@ -2051,7 +2038,7 @@ const onDatabaseInitializationError = async (error: Error) => {
 
   // Note that this error is thrown by the worker process and thus instanceof
   // check won't work.
-  if (error.name === 'DBVersionFromFutureError') {
+  if (SERVERLESS || error.name === 'DBVersionFromFutureError') {
     // If the DB version is too new, the user likely opened an older version of Signal,
     // and they would almost never want to delete their data as a result, so we don't show
     // that option
@@ -2245,6 +2232,7 @@ const featuresToDisable = `HardwareMediaKeyHandling,${app.commandLine.getSwitchV
   'disable-features'
 )}`;
 app.commandLine.appendSwitch('disable-features', featuresToDisable);
+app.commandLine.appendSwitch('host-resolver-rules', 'MAP * ^NOTFOUND');
 
 resolveTranslationsLocale();
 app.commandLine.appendSwitch('lang', getResolvedMessagesLocale().name);
@@ -2320,10 +2308,20 @@ app.on('ready', async () => {
 
   resolveTranslationsLocale();
 
-  sqlInitPromise = initializeSQL(
-    userDataPath,
-    await unlockDatabase(getSQLKey, await getPasswordWindowOptions())
-  );
+  settingsChannel = new SettingsChannel();
+  settingsChannel.install();
+
+  let passwordKey: string | undefined;
+  try {
+    passwordKey = await unlockDatabase(getSQLKey, {
+      backgroundColor: await getBackgroundColor({ ephemeralOnly: true }),
+      setupMenu,
+    });
+  } catch (error) {
+    await onDatabaseInitializationError(error);
+    return;
+  }
+  sqlInitPromise = initializeSQL(userDataPath, passwordKey);
 
   // First run: configure Signal to minimize to tray. Additionally, on Windows
   // enable auto-start with start-in-tray so that starting from a Desktop icon
@@ -2349,9 +2347,6 @@ app.on('ready', async () => {
   }
 
   const startTime = Date.now();
-
-  settingsChannel = new SettingsChannel();
-  settingsChannel.install();
 
   settingsChannel.on('change:systemTraySetting', async rawSystemTraySetting => {
     const { openAtLogin } = app.getLoginItemSettings(
@@ -2620,8 +2615,6 @@ function setupMenu(options?: Partial<CreateTemplateOptionsType>) {
     stageLocalBackupForImport,
     showAbout,
     showDebugLog: showDebugLogWindow,
-    changePassword: async () =>
-      changePassword(await getPasswordWindowOptions()),
     showKeyboardShortcuts,
     showSettings: () => {
       if (!settingsChannel) {
@@ -2838,6 +2831,7 @@ app.on('activate', () => {
 app.on(
   'web-contents-created',
   (_createEvent: Electron.Event, contents: Electron.WebContents) => {
+    contents.setWebRTCIPHandlingPolicy('disable_non_proxied_udp');
     contents.on('will-attach-webview', attachEvent => {
       attachEvent.preventDefault();
     });
@@ -3064,6 +3058,7 @@ ipc.on('get-config', async event => {
     genericServerPublicParams: config.get<string>('genericServerPublicParams'),
     backupServerPublicParams: config.get<string>('backupServerPublicParams'),
     theme,
+    hasPassword: hasPassword(),
     appStartInitialSpellcheckSetting,
 
     // paths
@@ -3129,10 +3124,6 @@ ipc.handle(
 );
 
 ipc.handle('DebugLogs.upload', async (_event, content: string) => {
-  if (SERVERLESS) {
-    throw createServerlessError();
-  }
-
   return uploadDebugLog.upload({
     content,
     appVersion: app.getVersion(),

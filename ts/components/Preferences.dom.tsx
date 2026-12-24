@@ -115,6 +115,7 @@ import { CallingDeviceSelectionItems } from './CallingDeviceSelectionItems.dom.t
 import { PreferencesList } from './preferences/PreferencesList.dom.tsx';
 import { PreferencesLanguageDialog } from './preferences/PreferencesLanguageDialog.dom.tsx';
 import { DeleteAccountConfirmDialog } from './preferences/DeleteAccountConfirmDialog.dom.tsx';
+import { PasswordPreferences } from '../severance/PasswordPreferences.dom.tsx';
 import { SERVERLESS } from '../severance/serverless.std.ts';
 
 const { isNumber, noop } = lodash;
@@ -874,6 +875,7 @@ export function Preferences({
     const pageContents = (
       <AxoList.Group>
         <PreferencesList
+          hidden={SERVERLESS}
           footerDescription={i18n('icu:Preferences--device-name__description')}
         >
           {phoneNumber && (
@@ -887,7 +889,7 @@ export function Preferences({
             value={deviceName}
           />
         </PreferencesList>
-        {!SERVERLESS && weArePrimaryDevice && (
+        {weArePrimaryDevice && (
           <PreferencesList
             label={i18n('icu:Preferences--signal-pin')}
             footerDescription={
@@ -1265,14 +1267,16 @@ export function Preferences({
         <PreferencesList
           accessibilityLabel={i18n('icu:Preferences__button--chats')}
         >
-          <AxoSwitchItem.Root
-            label={i18n('icu:Preferences__address-book-photos--title')}
-            description={i18n(
-              'icu:Preferences__address-book-photos--description'
-            )}
-            checked={hasPreferContactAvatars}
-            onCheckedChange={onPreferContactAvatarsChange}
-          />
+          {!SERVERLESS && (
+            <AxoSwitchItem.Root
+              label={i18n('icu:Preferences__address-book-photos--title')}
+              description={i18n(
+                'icu:Preferences__address-book-photos--description'
+              )}
+              checked={hasPreferContactAvatars}
+              onCheckedChange={onPreferContactAvatarsChange}
+            />
+          )}
           <AxoSwitchItem.Root
             label={i18n('icu:Preferences__keep-muted-chats-archived--title')}
             description={i18n(
@@ -1297,14 +1301,16 @@ export function Preferences({
             checked={hasTextFormatting}
             onCheckedChange={onTextFormattingChange}
           />
-          <AxoSwitchItem.Root
-            label={i18n('icu:Preferences__link-previews--title')}
-            description={i18n(
-              'icu:Preferences__link-previews--new-description'
-            )}
-            checked={hasLinkPreviews}
-            onCheckedChange={onLinkPreviewsChange}
-          />
+          {!SERVERLESS && (
+            <AxoSwitchItem.Root
+              label={i18n('icu:Preferences__link-previews--title')}
+              description={i18n(
+                'icu:Preferences__link-previews--new-description'
+              )}
+              checked={hasLinkPreviews}
+              onCheckedChange={onLinkPreviewsChange}
+            />
+          )}
           <AxoSwitchItem.Root
             label={i18n('icu:Preferences__auto-convert-emoji--title')}
             description={
@@ -1710,17 +1716,18 @@ export function Preferences({
 
     const pageContents = (
       <AxoList.Group>
-        {!SERVERLESS && (
-          <PreferencesList>
-            <AxoClickableItem.Root
-              label={i18n('icu:Preferences__pnp__row--title')}
-              description={i18n('icu:Preferences__pnp__row--body')}
-              arrow="next"
-              onClick={() => setSettingsLocation({ page: SettingsPage.PNP })}
-            />
-          </PreferencesList>
-        )}
-        <PreferencesList>
+        <PasswordPreferences />
+        <PreferencesList hidden={SERVERLESS}>
+          <AxoClickableItem.Root
+            label={i18n('icu:Preferences__pnp__row--title')}
+            description={i18n('icu:Preferences__pnp__row--body')}
+            arrow="next"
+            onClick={() => setSettingsLocation({ page: SettingsPage.PNP })}
+          />
+        </PreferencesList>
+        <PreferencesList
+          hidden={SERVERLESS && !blockedContactCount && !blockedGroupCount}
+        >
           <AxoClickableItem.Root
             label={i18n('icu:Preferences--blocked')}
             description={blockedDescription}
@@ -1729,6 +1736,7 @@ export function Preferences({
           />
         </PreferencesList>
         <PreferencesList
+          hidden={SERVERLESS}
           label={i18n('icu:Preferences--messaging')}
           footerDescription={i18n('icu:Preferences--messaging-help')}
         >
@@ -1818,7 +1826,7 @@ export function Preferences({
             </AxoConfirmDialog.Action>
           </AxoConfirmDialog.Root>
         ) : null}
-        <PreferencesList label={i18n('icu:Stories__title')}>
+        <PreferencesList hidden={SERVERLESS} label={i18n('icu:Stories__title')}>
           <ItemWithAction
             label={i18n('icu:Stories__settings-toggle--title')}
             description={i18n('icu:Stories__settings-toggle--description')}
@@ -1842,6 +1850,7 @@ export function Preferences({
           />
         </PreferencesList>
         <PreferencesList
+          hidden={SERVERLESS}
           label={i18n('icu:Preferences__PrivacyPage__SealedSender')}
         >
           <AxoSwitchItem.Root
@@ -1952,6 +1961,7 @@ export function Preferences({
     const pageContents = (
       <AxoList.Group>
         <PreferencesList
+          hidden={SERVERLESS}
           label={i18n('icu:Preferences__media-auto-download')}
           footerDescription={i18n(
             'icu:Preferences__media-auto-download__description'
@@ -2626,7 +2636,7 @@ export function Preferences({
                   }
                 />
               )}
-              {!SERVERLESS && weArePrimaryDevice && (
+              {weArePrimaryDevice && (
                 <PreferencesButton
                   symbol="device-phone-laptop"
                   label={i18n('icu:Preferences__button--linked-devices')}
@@ -2636,16 +2646,15 @@ export function Preferences({
                   }
                 />
               )}
-              {!SERVERLESS && (
-                <PreferencesButton
-                  symbol="heart"
-                  label={i18n('icu:Preferences__button--donate')}
-                  current={isDonationsPage(settingsLocation.page)}
-                  onClick={() =>
-                    setSettingsLocation({ page: SettingsPage.Donations })
-                  }
-                />
-              )}
+              <PreferencesButton
+                hidden={SERVERLESS}
+                symbol="heart"
+                label={i18n('icu:Preferences__button--donate')}
+                current={isDonationsPage(settingsLocation.page)}
+                onClick={() =>
+                  setSettingsLocation({ page: SettingsPage.Donations })
+                }
+              />
               <div className={tw('mx-3.5 my-2 border-be border-primary')} />
               <PreferencesButton
                 symbol="settings"
@@ -2677,16 +2686,15 @@ export function Preferences({
                   setSettingsLocation({ page: SettingsPage.Chats })
                 }
               />
-              {!SERVERLESS && (
-                <PreferencesButton
-                  symbol="phone"
-                  label={i18n('icu:Preferences__button--calls')}
-                  current={settingsLocation.page === SettingsPage.Calls}
-                  onClick={() =>
-                    setSettingsLocation({ page: SettingsPage.Calls })
-                  }
-                />
-              )}
+              <PreferencesButton
+                hidden={SERVERLESS}
+                symbol="phone"
+                label={i18n('icu:Preferences__button--calls')}
+                current={settingsLocation.page === SettingsPage.Calls}
+                onClick={() =>
+                  setSettingsLocation({ page: SettingsPage.Calls })
+                }
+              />
               <PreferencesButton
                 symbol="bell"
                 label={i18n('icu:Preferences__button--notifications')}
@@ -2718,16 +2726,15 @@ export function Preferences({
                   setSettingsLocation({ page: SettingsPage.DataUsage })
                 }
               />
-              {!SERVERLESS && (
-                <PreferencesButton
-                  symbol="backup"
-                  label={i18n('icu:Preferences__button--backups')}
-                  current={isBackupPage(settingsLocation.page)}
-                  onClick={() =>
-                    setSettingsLocation({ page: SettingsPage.Backups })
-                  }
-                />
-              )}
+              <PreferencesButton
+                hidden={SERVERLESS}
+                symbol="backup"
+                label={i18n('icu:Preferences__button--backups')}
+                current={isBackupPage(settingsLocation.page)}
+                onClick={() =>
+                  setSettingsLocation({ page: SettingsPage.Backups })
+                }
+              />
               {isInternalUser ? (
                 <PreferencesButton
                   symbol="bolt"
@@ -2804,6 +2811,7 @@ type PreferencesButtonProps = Readonly<{
   label: ReactNode;
   symbol: AxoSymbol.Name;
   current: boolean;
+  hidden?: boolean;
   onClick: () => void;
 }>;
 
@@ -2811,8 +2819,12 @@ function PreferencesButton({
   label,
   symbol,
   current,
+  hidden,
   onClick,
 }: PreferencesButtonProps): ReactNode {
+  if (hidden) {
+    return null;
+  }
   return (
     <button
       type="button"

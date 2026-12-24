@@ -100,21 +100,20 @@ export const FunPicker = memo(function FunPicker(
       placement={props.placement}
       theme={props.theme}
     >
-      <FunTabs value={fun.tab} onChange={fun.onChangeTab}>
+      <FunTabs
+        value={SERVERLESS ? FunPickerTabKey.EmojisTab : fun.tab}
+        onChange={fun.onChangeTab}
+      >
         <FunTabList>
           <FunPickerTab id={FunPickerTabKey.EmojisTab}>
             {i18n('icu:FunPicker__Tab--Emojis')}
           </FunPickerTab>
-          {!SERVERLESS && (
-            <>
-              <FunPickerTab id={FunPickerTabKey.StickersTab}>
-                {i18n('icu:FunPicker__Tab--Stickers')}
-              </FunPickerTab>
-              <FunPickerTab id={FunPickerTabKey.GifsTab}>
-                {i18n('icu:FunPicker__Tab--Gifs')}
-              </FunPickerTab>
-            </>
-          )}
+          <FunPickerTab id={FunPickerTabKey.StickersTab}>
+            {i18n('icu:FunPicker__Tab--Stickers')}
+          </FunPickerTab>
+          <FunPickerTab id={FunPickerTabKey.GifsTab}>
+            {i18n('icu:FunPicker__Tab--Gifs')}
+          </FunPickerTab>
         </FunTabList>
         <FunTabPanel id={FunPickerTabKey.EmojisTab}>
           <FunErrorBoundary>

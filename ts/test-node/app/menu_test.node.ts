@@ -25,7 +25,6 @@ const setupAsNewDevice = stub();
 const setupAsStandalone = stub();
 const showAbout = stub();
 const showDebugLog = stub();
-const changePassword = stub();
 const showKeyboardShortcuts = stub();
 const showSettings = stub();
 const showWindow = stub();
@@ -90,12 +89,6 @@ const getExpectedHelpMenu = (
       accelerator: 'CmdOrCtrl+/',
       click: showKeyboardShortcuts,
     },
-    { type: 'separator' },
-    { label: 'Contact Us', click: openContactUs },
-    { label: 'Go to Release Notes', click: openReleaseNotes },
-    { label: 'Go to Forums', click: openForums },
-    { label: 'Go to Support Page', click: openSupportPage },
-    { label: 'Join the Beta', click: openJoinTheBeta },
     ...(includeAbout
       ? ([
           { type: 'separator' },
@@ -129,8 +122,6 @@ const EXPECTED_MACOS: MenuListType = [
   {
     label: '&File',
     submenu: [
-      { label: 'Password…', click: changePassword },
-      { label: 'Create/upload sticker pack', click: openArtCreator },
       { type: 'separator' },
       { accelerator: 'CmdOrCtrl+W', label: 'Close Window', role: 'close' },
     ],
@@ -155,8 +146,6 @@ const EXPECTED_WINDOWS: MenuListType = [
   {
     label: '&File',
     submenu: [
-      { label: 'Password…', click: changePassword },
-      { label: 'Create/upload sticker pack', click: openArtCreator },
       {
         label: 'Preferences…',
         accelerator: 'CommandOrControl+,',
@@ -239,7 +228,6 @@ describe('createTemplate', () => {
     setupAsStandalone,
     showAbout,
     showDebugLog,
-    changePassword,
     showKeyboardShortcuts,
     showSettings,
     showWindow,

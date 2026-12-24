@@ -138,6 +138,7 @@
     "@signalapp/sqlcipher": "4.2.0",
     "@signalapp/types": "workspace:*",
     "@signalapp/windows-ucv": "workspace:*",
+    "argon2": "0.45.3",
     "google-libphonenumber": "3.2.44"
   },
   "devDependencies": {
@@ -416,7 +417,8 @@
       ],
       "bundleVersion": "1",
       "extendInfo": {
-        "NSAutoFillRequiresTextContentTypeForOneTimeCodeOnMac": true
+        "NSAutoFillRequiresTextContentTypeForOneTimeCodeOnMac": true,
+        "NSDisablePersistence": true
       }
     },
     "dmg": {
@@ -649,6 +651,7 @@
       "node_modules/@signalapp/clonefile/build/Release/*.node",
       "node_modules/@indutny/simple-windows-notifications/prebuilds/${platform}-${arch}/*.node",
       "node_modules/@indutny/mac-screen-share/prebuilds/${platform}-${arch}/*.node",
+      "node_modules/argon2/build/Release/*.node",
       "node_modules/fs-xattr/build/Release/*.node",
       "!node_modules/tar",
       "sticker-creator/dist/**"

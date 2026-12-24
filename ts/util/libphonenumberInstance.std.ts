@@ -3,6 +3,7 @@
 
 import libphonenumber from 'google-libphonenumber';
 import { type PhoneNumber } from 'google-libphonenumber';
+import { SERVERLESS } from '../severance/serverless.std.ts';
 
 const instance = libphonenumber.PhoneNumberUtil.getInstance();
 const { PhoneNumberFormat } = libphonenumber;
@@ -20,6 +21,10 @@ export function parseAndFormatPhoneNumber(
   regionCode: string | undefined,
   format = PhoneNumberFormat.E164
 ): ParsedE164Type | undefined {
+  if (SERVERLESS) {
+    return undefined;
+  }
+
   let result: PhoneNumber;
   try {
     result = instance.parse(str, regionCode);

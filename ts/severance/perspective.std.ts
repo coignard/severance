@@ -23,7 +23,12 @@ export function getMessageFromPerspective(
 
   let incoming = incomingCopies.get(message);
   if (incoming == null) {
-    incoming = { ...message, type: 'incoming' };
+    incoming = {
+      ...message,
+      type: 'incoming',
+      sendStateByConversationId: undefined,
+      deletedForEveryoneSendStatus: undefined,
+    };
     incomingCopies.set(message, incoming);
   }
   return incoming;
@@ -33,8 +38,10 @@ export function isConversationOfSubpersonality(
   conversation: ConversationType,
   ourAci: AciString | undefined
 ): boolean {
+  const { isMe, type, memberships = [] } = conversation;
   return (
-    conversation.isMe ||
-    (conversation.memberships ?? []).some(({ aci }) => aci === ourAci)
+    isMe ||
+    (type === 'group' && memberships.length === 0) ||
+    memberships.some(({ aci }) => aci === ourAci)
   );
 }

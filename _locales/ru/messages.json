@@ -180,7 +180,7 @@
     "messageformat": "Вся история сообщений и медиафайлы будут безвозвратно удалены с этого устройства. Это не приведет к удалению данных из вашего телефона.\n\nВы сможете пользоваться Signal на этом устройстве после переподключения. У вас будет возможность перенести историю сообщений с телефона."
   },
   "icu:databaseError__startOldVersion": {
-    "messageformat": "Ваша версия базы данных не соответствует этой версии Signal. Убедитесь, что на вашем компьютере установлена самая последняя версия Signal."
+    "messageformat": "Severance не удалось открыть базу данных. Если macOS спросит о доступе к связке ключей, разрешите его. Убедитесь, что вы запускаете самую новую версию Severance. Если ничего не поможет, восстановите папку с данными из резервной копии."
   },
   "icu:databaseError__safeStorageBackendChange": {
     "messageformat": "Не удаётся получить доступ к ключу шифрования базы данных, так как серверная часть связки ключей шифрования ОС изменилась с {previousBackend} на {currentBackend}. Это может произойти при изменении интерфейса ПК, например с GNOME на KDE.\n\nПожалуйста, переключитесь на предыдущей интерфейс ПК."
@@ -615,7 +615,7 @@
     "messageformat": "Когда вы нажмёте «Отправить», ваш журнал будет размещён в интернете на 30 дней по уникальному неопубликованному URL-адресу. Вы можете сначала сохранить его локально."
   },
   "icu:debugLogExplanation--close": {
-    "messageformat": "Этот журнал будет опубликован в интернете, чтобы разработчики смогли его просмотреть. Вы можете загрузить его перед отправкой."
+    "messageformat": "Этот журнал никуда не отправляется. Его можно сохранить в файл."
   },
   "icu:debugLogError": {
     "messageformat": "С загрузкой что-то пошло не так! Пожалуйста, отправьте письмо по адресу support@signal.org и прикрепите свой журнал в виде текстового файла."
@@ -1332,10 +1332,10 @@
     "messageformat": "Удалить чат?"
   },
   "icu:ConversationHeader__DeleteConversationConfirmation__description-with-sync": {
-    "messageformat": "Все сообщения в этом чате будут удалены со всех ваших устройств."
+    "messageformat": "Все сообщения в этом чате будут удалены у всех субличностей."
   },
   "icu:ConversationHeader__DeleteConversationConfirmation__description-with-sync--still-member": {
-    "messageformat": "Все сообщения в этом чате будут удалены со всех ваших устройств. Вы останетесь участником этой группы."
+    "messageformat": "Все сообщения в этом чате будут удалены у всех субличностей. Вы останетесь участником этой группы."
   },
   "icu:ConversationHeader__ContextMenu__LeaveGroupAction__title": {
     "messageformat": "Покинуть группу"
@@ -2274,7 +2274,7 @@
     "messageformat": "Удалить все данные?"
   },
   "icu:deleteAllDataBody": {
-    "messageformat": "Удалить все данные и сообщения из этой версии Signal Desktop? Ваша учётная запись Signal и данные на вашем телефоне или других подключенных устройствах не будут удалены."
+    "messageformat": "Все субличности, сообщения и файлы будут удалены навсегда."
   },
   "icu:deleteAllDataProgress": {
     "messageformat": "Отключается и удаляет все данные…"
@@ -2538,7 +2538,7 @@
     "messageformat": "Заметка для себя"
   },
   "icu:noteToSelfHero": {
-    "messageformat": "Вы можете добавлять заметки для себя в этом чате. Если у вашей учётной записи есть привязанные устройства, то новые заметки будут синхронизированы."
+    "messageformat": "Вы можете добавлять заметки для себя в этом чате."
   },
   "icu:notificationDrawAttention": {
     "messageformat": "Привлечь внимание к этому окну при поступлении уведомления"
@@ -2553,7 +2553,7 @@
     "messageformat": "Истории"
   },
   "icu:contactSearchPlaceholder": {
-    "messageformat": "Имя, имя пользователя или номер"
+    "messageformat": "Имя"
   },
   "icu:noContactsFound": {
     "messageformat": "Контакты не найдены"
@@ -5391,7 +5391,7 @@
     "messageformat": "Никнейм"
   },
   "icu:EditNicknameAndNoteModal__Description": {
-    "messageformat": "Никнеймы и заметки сохраняются в Signal и защищаются сквозным шифрованием. Они видны только вам."
+    "messageformat": "Никнейм и заметку видят все субличности, кроме той, к которой они относятся."
   },
   "icu:EditNicknameAndNoteModal__FirstName__Label": {
     "messageformat": "Имя"
@@ -5655,13 +5655,13 @@
     "messageformat": "{count, plural, one {Удалить выбранное сообщение?} few {Удалить {count,number} выбранных сообщения?} many {Удалить {count,number} выбранных сообщений?} other {Удалить {count,number} выбранного сообщения?}}"
   },
   "icu:DeleteMessagesModal--description": {
-    "messageformat": "{count, plural, one {Для кого вы хотите удалить это сообщение?} few {Для кого вы хотите удалить эти сообщения?} many {Для кого вы хотите удалить эти сообщения?} other {Для кого вы хотите удалить эти сообщения?}}"
+    "messageformat": "При удалении бесследно {count, plural, one {это сообщение исчезнет} few {эти сообщения исчезнут} many {эти сообщения исчезнут} other {эти сообщения исчезнут}} у всех субличностей."
   },
   "icu:DeleteMessagesModal--description--noteToSelf--deleteSync": {
     "messageformat": "{count, plural, one {Это сообщение будет удалено со всех ваших устройств.} few {Это сообщение будет удалено со всех ваших устройств.} many {Это сообщение будет удалено со всех ваших устройств.} other {Это сообщение будет удалено со всех ваших устройств.}}"
   },
   "icu:DeleteMessagesModal--deleteForMe": {
-    "messageformat": "Удалить для меня"
+    "messageformat": "Удалить бесследно"
   },
   "icu:DeleteMessagesModal--deleteForEveryone": {
     "messageformat": "Удалить для всех"
@@ -8154,7 +8154,7 @@
     "messageformat": "Нажмите «{buttonName}» ниже"
   },
   "icu:MediaPermissionsModal__step-2": {
-    "messageformat": "Включите «Signal»"
+    "messageformat": "Включите «Severance»"
   },
   "icu:MediaPermissionsModal__step-2--windows--microphone": {
     "messageformat": "Разрешите доступ к микрофону для Signal"
@@ -9692,7 +9692,7 @@
     "messageformat": "Удалить {name}?"
   },
   "icu:Subpersonalities__delete-body": {
-    "messageformat": "Её диалоги будут удалены, а из групп она будет исключена. Её сообщения в группах останутся."
+    "messageformat": "Её заметки и диалоги будут удалены навсегда. Из групп она будет исключена, но её сообщения там останутся."
   },
   "icu:Subpersonalities__composer-placeholder": {
     "messageformat": "Сообщение от имени {name}"
@@ -9700,14 +9700,32 @@
   "icu:Password__title": {
     "messageformat": "Пароль"
   },
+  "icu:Password__title--unlock": {
+    "messageformat": "Введите пароль"
+  },
+  "icu:Password__title--set": {
+    "messageformat": "Задать пароль"
+  },
+  "icu:Password__title--change": {
+    "messageformat": "Изменить пароль"
+  },
+  "icu:Password__title--remove": {
+    "messageformat": "Отключить пароль"
+  },
   "icu:Password__description--unlock": {
-    "messageformat": "Введите пароль, чтобы открыть Severance."
+    "messageformat": "Severance зашифрован вашим паролем."
   },
-  "icu:Password__description--encrypt": {
-    "messageformat": "Введите пароль ещё раз, чтобы зашифровать базу данных. Закройте это окно, чтобы продолжить без пароля."
+  "icu:Password__description--set": {
+    "messageformat": "Всё содержимое Severance будет зашифровано этим паролем. Если вы его забудете, восстановить данные будет невозможно."
   },
-  "icu:Password__description--new": {
-    "messageformat": "Не менее {length, number} символов. Если вы забудете пароль, данные будет невозможно восстановить."
+  "icu:Password__description--change": {
+    "messageformat": "Если вы забудете новый пароль, восстановить данные будет невозможно."
+  },
+  "icu:Password__description--remove": {
+    "messageformat": "Открыть Severance сможет любой, у кого есть доступ к этому компьютеру."
+  },
+  "icu:Password__settings": {
+    "messageformat": "Всё содержимое Severance шифруется паролем, который нужно вводить при каждом запуске. Чтобы продолжить, Severance перезапустится."
   },
   "icu:Password__current": {
     "messageformat": "Текущий пароль"
@@ -9716,21 +9734,21 @@
     "messageformat": "Новый пароль"
   },
   "icu:Password__repeat": {
-    "messageformat": "Повторите пароль"
+    "messageformat": "Повторите новый пароль"
   },
   "icu:Password__unlock": {
-    "messageformat": "Разблокировать"
+    "messageformat": "Открыть"
+  },
+  "icu:Password__length": {
+    "messageformat": "Не менее {length, number} символов"
   },
   "icu:Password__error--wrong": {
     "messageformat": "Неверный пароль"
   },
-  "icu:Password__error--short": {
-    "messageformat": "Пароль короче {length, number} символов"
-  },
   "icu:Password__error--mismatch": {
     "messageformat": "Пароли не совпадают"
   },
-  "icu:Password__busy": {
-    "messageformat": "Подождите…"
+  "icu:Password__error--failed": {
+    "messageformat": "Ничего не изменилось. Проверьте, достаточно ли места на диске."
   }
 }

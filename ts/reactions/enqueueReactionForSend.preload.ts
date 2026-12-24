@@ -25,6 +25,7 @@ import { SendStatus } from '../messages/MessageSendState.std.ts';
 import { createLogger } from '../logging/log.std.ts';
 import { getMessageIdForLogging } from '../util/idForLogging.dom.ts';
 import type { Emoji } from '@signalapp/emoji';
+import { SERVERLESS } from '../severance/serverless.std.ts';
 
 const log = createLogger('enqueueReactionForSend');
 
@@ -131,7 +132,9 @@ export async function enqueueReactionForSend({
     emoji,
     fromId: window.ConversationController.getOurConversationIdOrThrow(),
     remove,
-    source: ReactionSource.FromThisDevice,
+    source: SERVERLESS
+      ? ReactionSource.FromSync
+      : ReactionSource.FromThisDevice,
     generatedMessageForStoryReaction: storyReactionMessage,
     targetAuthorAci,
     targetTimestamp,

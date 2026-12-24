@@ -53,7 +53,7 @@ export const SmartSubpersonalitySwitcher = memo(
     );
 
     const onSelect = useCallback((conversationId: string) => {
-      drop(speakAs(conversationId));
+      drop(speakAs(() => conversationId));
     }, []);
 
     const onAdd = useCallback(() => {
@@ -63,10 +63,11 @@ export const SmartSubpersonalitySwitcher = memo(
             i18n('icu:Subpersonalities__default-name')
           );
           await switchSubpersonality(subpersonality.id);
+          await showConversation({ conversationId: undefined });
           openProfileEditor(ProfileEditorPage.ProfileName);
         })()
       );
-    }, [i18n, openProfileEditor]);
+    }, [i18n, openProfileEditor, showConversation]);
 
     const onEditProfile = useCallback(() => {
       openProfileEditor(ProfileEditorPage.None);

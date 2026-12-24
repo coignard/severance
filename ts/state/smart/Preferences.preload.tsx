@@ -148,6 +148,7 @@ import {
 import type { SmartPreferencesChatFoldersPageProps } from './PreferencesChatFoldersPage.preload.tsx';
 import type { SmartPreferencesEditChatFolderPageProps } from './PreferencesEditChatFolderPage.preload.tsx';
 import type { ExternalProps as SmartNotificationProfilesProps } from './PreferencesNotificationProfiles.preload.tsx';
+import { SERVERLESS } from '../../severance/serverless.std.ts';
 
 const RESETTABLE_GLOBAL_NOTIFICATION_ITEMS = [
   ...Object.values(NOTIFY_WHILE_MUTED_FIELDS),
@@ -420,6 +421,10 @@ export function SmartPreferences(): JSX.Element | null {
   );
 
   useEffect(() => {
+    if (SERVERLESS) {
+      return undefined;
+    }
+
     let canceled = false;
     const loadDevices = async () => {
       const {
@@ -1277,7 +1282,7 @@ export function SmartPreferences(): JSX.Element | null {
         forceKeyTransparencyCheck={forceKeyTransparencyCheck}
         saveAccountKeysPDF={saveAccountKeysPDF}
         keyTransparencySelfHealth={items.keyTransparencySelfHealth}
-        weArePrimaryDevice={weArePrimaryDevice}
+        weArePrimaryDevice={!SERVERLESS && weArePrimaryDevice}
       />
     </AppProvider>
   );

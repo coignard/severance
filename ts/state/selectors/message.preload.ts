@@ -205,6 +205,7 @@ import {
 import type { StickerReferenceType } from '../../types/Stickers.preload.ts';
 import { getIsFavoriteStickerSelector } from './stickers.std.ts';
 import { isFavoriteStickersEnabled as getIsFavoriteStickersEnabled } from '../../util/stickers.preload.ts';
+import { getMessageFromPerspective } from '../../severance/perspective.std.ts';
 
 const { groupBy, isEmpty, isNumber, isObject, map } = lodash;
 
@@ -285,7 +286,7 @@ export function getSourceServiceId(
     log.warn('getSourceServiceId: Called for non-incoming/non-outoing message');
   }
 
-  return ourAci;
+  return message.sourceServiceId ?? ourAci;
 }
 
 export type GetContactOptions = Pick<
@@ -978,9 +979,10 @@ function getTextDirection(body?: string): TextDirection {
 }
 
 const getPropsForMessage = (
-  message: MessageWithUIFieldsType,
+  storedMessage: MessageWithUIFieldsType,
   options: GetPropsForMessageOptions
 ): MessagePropsType => {
+  const message = getMessageFromPerspective(storedMessage, options.ourAci);
   const attachmentDroppedDueToSize = message.attachments?.some(
     item => item.wasTooBig
   );
@@ -2573,7 +2575,11 @@ export function canReplyPrivately(
   }
 
   const author = conversationSelector(message.sourceServiceId);
-  return !author.isBlocked && !isConversationUnregistered(author);
+  return (
+    !author.isBlocked &&
+    !author.removalStage &&
+    !isConversationUnregistered(author)
+  );
 }
 
 export function canReact(

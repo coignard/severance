@@ -19,6 +19,7 @@ import {
 import type { GroupListItemConversationType } from '../conversationList/GroupListItem.dom.tsx';
 import { isProbablyAUsername } from '../../util/Username.std.ts';
 import { NavSidebarBackButton } from '../NavSidebar.dom.tsx';
+import { SERVERLESS } from '../../severance/serverless.std.ts';
 
 export type LeftPaneComposePropsType = {
   composeContacts: ReadonlyArray<ContactListItemConversationType>;
@@ -29,6 +30,8 @@ export type LeftPaneComposePropsType = {
   uuidFetchState: UUIDFetchStateType;
   username: string | undefined;
 };
+
+const TOP_BUTTON_COUNT = SERVERLESS ? 1 : 3;
 
 enum TopButtons {
   None = 'None',
@@ -139,7 +142,7 @@ export class LeftPaneComposeHelper extends LeftPaneHelper<LeftPaneComposePropsTy
   getRowCount(): number {
     let result = 0;
     if (this.#hasTopButtons()) {
-      result += 3;
+      result += TOP_BUTTON_COUNT;
     }
     if (this.#hasContactsHeader()) {
       result += 1 + this.#composeContacts.length;
@@ -163,14 +166,14 @@ export class LeftPaneComposeHelper extends LeftPaneHelper<LeftPaneComposePropsTy
       if (virtualRowIndex === 0) {
         return { type: RowType.CreateNewGroup };
       }
-      if (virtualRowIndex === 1) {
+      if (!SERVERLESS && virtualRowIndex === 1) {
         return { type: RowType.FindByUsername };
       }
-      if (virtualRowIndex === 2) {
+      if (!SERVERLESS && virtualRowIndex === 2) {
         return { type: RowType.FindByPhoneNumber };
       }
 
-      virtualRowIndex -= 3;
+      virtualRowIndex -= TOP_BUTTON_COUNT;
     }
 
     if (this.#hasContactsHeader()) {
@@ -188,7 +191,7 @@ export class LeftPaneComposeHelper extends LeftPaneHelper<LeftPaneComposePropsTy
         return {
           type: RowType.Contact,
           contact,
-          hasContextMenu: true,
+          hasContextMenu: !SERVERLESS,
         };
       }
 

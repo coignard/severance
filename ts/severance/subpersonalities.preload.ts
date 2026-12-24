@@ -16,11 +16,14 @@ import type { ConversationModel } from '../models/conversations.preload.ts';
 import { MessageModel } from '../models/messages.dom.ts';
 import { SignalService as Proto } from '../protobuf/index.std.ts';
 import {
-  type ConfigMapType,
+  type ConfigKeyType,
   restoreRemoteConfigFromStorage,
 } from '../RemoteConfig.std.ts';
 import { DataReader, DataWriter } from '../sql/Client.dom.ts';
-import type { ConversationType } from '../state/ducks/conversations.preload.ts';
+import type {
+  ConversationType,
+  MessageWithUIFieldsType,
+} from '../state/ducks/conversations.preload.ts';
 import { getSelectedConversationId } from '../state/selectors/nav.std.ts';
 import { PROFILE_KEY_LENGTH } from '../textsecure/AccountManager.preload.ts';
 import { itemStorage } from '../textsecure/Storage.dom.ts';
@@ -41,37 +44,27 @@ import { isNotNil } from '../util/isNotNil.std.ts';
 import { writeNewAttachmentData } from '../util/migrations.preload.ts';
 import { normalizeAci } from '../util/normalizeAci.std.ts';
 import { markDone } from '../util/registration.dom.ts';
-import { isGroupV2, isMe } from '../util/whatTypeOfConversation.dom.ts';
+import {
+  isDirectConversation,
+  isGroupV2,
+  isMe,
+} from '../util/whatTypeOfConversation.dom.ts';
 import { countUnread, markReadLocally } from './localJobs.dom.ts';
 
 import AccessRequired = Proto.AccessControl.AccessRequired;
 import MemberRole = Proto.Member.Role;
 
-const { pick } = lodash;
+const { mapValues, omit, pick, uniq } = lodash;
 
 const DEVICE_ID = 1;
+const MEDIA_ROOT_KEY_LENGTH = 32;
 
-const LOCAL_REMOTE_CONFIG: ConfigMapType = {
-  'desktop.pollSend1to1.prod': {
-    name: 'desktop.pollSend1to1.prod',
-    enabled: true,
-    value: '1.0.0',
-  },
-  'desktop.privateReply.send.prod': {
-    name: 'desktop.privateReply.send.prod',
-    enabled: true,
-    value: '1.0.0',
-  },
-  'global.groupsv2.groupSizeHardLimit': {
-    name: 'global.groupsv2.groupSizeHardLimit',
-    enabled: true,
-    value: '1001',
-  },
-  'global.groupsv2.maxGroupSize': {
-    name: 'global.groupsv2.maxGroupSize',
-    enabled: true,
-    value: '151',
-  },
+const LOCAL_REMOTE_CONFIG = {
+  'desktop.pollSend1to1.prod': '1.0.0',
+  'desktop.privateReply.send.prod': '1.0.0',
+  'global.groupsv2.groupSizeHardLimit': '1001',
+  'global.groupsv2.maxGroupSize': '151',
+  'global.pinnedChatLimit': '1000',
 };
 
 const DIALOGUE_PARTNER_PROPS = [
@@ -96,8 +89,26 @@ const DIALOGUE_PARTNER_PROPS = [
   'color',
 ] as const satisfies ReadonlyArray<keyof ConversationType>;
 
+const NOTES_PROPS = [
+  'activeAt',
+  'isPinned',
+  'lastMessage',
+  'lastUpdated',
+  'markedUnread',
+  'muteExpiresAt',
+  'shouldShowDraft',
+] as const satisfies ReadonlyArray<keyof ConversationType>;
+
 export function getSubpersonalityIds(): ReadonlyArray<string> {
   return itemStorage.get('subpersonalities', []);
+}
+
+export function isSubpersonalityMember(
+  conversation: ConversationModel,
+  id: string
+): boolean {
+  const aci = window.ConversationController.get(id)?.getAci();
+  return aci != null && isMember(conversation.attributes, aci);
 }
 
 export async function createSubpersonality(
@@ -124,11 +135,34 @@ export async function createSubpersonality(
 }
 
 export async function ensureLocalAccount(defaultName: string): Promise<void> {
-  await itemStorage.put('remoteConfig', LOCAL_REMOTE_CONFIG);
+  await itemStorage.put(
+    'remoteConfig',
+    mapValues(LOCAL_REMOTE_CONFIG, (value, name) => ({
+      name: name as ConfigKeyType,
+      enabled: true,
+      value,
+    }))
+  );
   restoreRemoteConfigFromStorage({ storage: itemStorage });
+  if (itemStorage.get('backupMediaRootKey') == null) {
+    await itemStorage.put(
+      'backupMediaRootKey',
+      getRandomBytes(MEDIA_ROOT_KEY_LENGTH)
+    );
+  }
+  if (!(await DataReader.hasAllChatsChatFolder())) {
+    window.reduxActions.chatFolders.createAllChatsChatFolder();
+  }
   if (itemStorage.user.getAci() != null) {
-    for (const id of getSubpersonalityIds()) {
-      window.ConversationController.get(id)?.set({ profileSharing: true });
+    for (const conversation of window.ConversationController.getAll()) {
+      if (isDirectConversation(conversation.attributes)) {
+        conversation.set({
+          profileSharing: true,
+          removalStage: getSubpersonalityIds().includes(conversation.id)
+            ? undefined
+            : 'justNotification',
+        });
+      }
     }
     return;
   }
@@ -144,69 +178,16 @@ export async function ensureLocalAccount(defaultName: string): Promise<void> {
   notifyUserChanged(false);
 }
 
-const switchQueue = new PQueue({ concurrency: 1 });
+const speakerQueue = new PQueue({ concurrency: 1 });
 
-async function switchNow(
-  id: string,
-  read?: Readonly<{ conversation: ConversationModel; received_at: number }>
-): Promise<void> {
-  const subpersonality = window.ConversationController.get(id);
-  strictAssert(subpersonality, 'switchSubpersonality: unknown subpersonality');
-  const reader = {
-    id: subpersonality.id,
-    aci: subpersonality.getCheckedAci('switchSubpersonality'),
-  };
-
-  if (read != null) {
-    await markReadLocally(read.conversation, read, reader);
-  }
-  const conversations = window.ConversationController.getAll();
-  const groups = conversations.filter(conversation =>
-    isGroupV2(conversation.attributes)
-  );
-  const unreadCounts = await Promise.all(
-    groups.map(async conversation =>
-      isMember(conversation.attributes, reader.aci)
-        ? countUnread(conversation.id, reader)
-        : undefined
-    )
-  );
-  const lastMessages = await Promise.all(
-    groups.map(async conversation =>
-      conversation.get('lastMessageAuthorAci') == null
-        ? DataReader.getConversationMessageStats({
-            conversationId: conversation.id,
-            includeStoryReplies: false,
-          })
-        : undefined
-    )
-  );
-
-  drop(itemStorage.user.setAciAndDeviceId(reader.aci, DEVICE_ID));
-  notifyUserChanged(false);
-  groups.forEach((conversation, index) => {
-    const counts = unreadCounts[index];
-    const left = counts == null;
-    const [unreadCount, unreadMentionsCount] = counts ?? [0, 0];
-    if (
-      Boolean(conversation.get('left')) !== left ||
-      conversation.get('unreadCount') !== unreadCount ||
-      conversation.get('unreadMentionsCount') !== unreadMentionsCount
-    ) {
-      conversation.set(
-        { left, unreadCount, unreadMentionsCount },
-        { noTrigger: true }
-      );
-      drop(DataWriter.updateConversation(conversation.attributes));
-    }
-    const { preview, activity } = lastMessages[index] ?? {};
-    if (preview != null) {
-      conversation.set(conversation.getLastMessageData(preview, activity), {
-        noTrigger: true,
-      });
-      drop(DataWriter.updateConversation(conversation.attributes));
-    }
+export function lockSpeaker(): Promise<() => void> {
+  return new Promise(resolve => {
+    drop(speakerQueue.add(() => new Promise<void>(resolve)));
   });
+}
+
+export function refreshConversations(): void {
+  const conversations = window.ConversationController.getAll();
   for (const conversation of conversations) {
     conversation.oldCachedProps = conversation.cachedProps;
     conversation.cachedProps = null;
@@ -214,92 +195,183 @@ async function switchNow(
   window.reduxActions.conversations.conversationsUpdated(
     conversations.map(conversation => conversation.format())
   );
+}
+
+async function switchNow(id: string): Promise<void> {
+  const subpersonality = window.ConversationController.get(id);
+  const aci = subpersonality?.getAci();
+  strictAssert(
+    subpersonality != null && aci != null,
+    'switchSubpersonality: unknown subpersonality'
+  );
+  const chats = await Promise.all(
+    window.ConversationController.getAll()
+      .filter(
+        conversation =>
+          conversation === subpersonality || isGroupV2(conversation.attributes)
+      )
+      .map(async conversation => {
+        const left =
+          conversation !== subpersonality &&
+          !isMember(conversation.attributes, aci);
+        const [counts, lastMessages] = await Promise.all([
+          left ? undefined : countUnread(conversation.id, subpersonality),
+          conversation.get('lastMessageAuthorAci') == null
+            ? DataReader.getConversationMessageStats({
+                conversationId: conversation.id,
+                includeStoryReplies: false,
+              })
+            : undefined,
+        ]);
+        const [unreadCount, unreadMentionsCount] = counts ?? [0, 0];
+        return {
+          conversation,
+          lastMessages,
+          changes: { left, unreadCount, unreadMentionsCount },
+        };
+      })
+  );
+
+  drop(itemStorage.user.setAciAndDeviceId(aci, DEVICE_ID));
+  notifyUserChanged(false);
+  for (const { conversation, lastMessages, changes } of chats) {
+    conversation.set(
+      {
+        ...changes,
+        ...(lastMessages?.preview &&
+          conversation.getLastMessageData(
+            lastMessages.preview,
+            lastMessages.activity
+          )),
+      },
+      { noTrigger: true }
+    );
+    drop(DataWriter.updateConversation(conversation.attributes));
+  }
+  refreshConversations();
   window.ConversationController.updateUnreadCount();
 }
 
 export async function switchSubpersonality(id: string): Promise<void> {
-  await switchQueue.add(() => switchNow(id));
+  await speakerQueue.add(() => switchNow(id));
 }
 
-export async function speakAs(id: string): Promise<void> {
-  await switchQueue.add(async () => {
-    const ourConversationId =
-      window.ConversationController.getOurConversationId();
-    const state = window.reduxStore.getState();
-    const conversationId = getSelectedConversationId(state);
-    const conversation = window.ConversationController.get(conversationId);
+function getOpenChat(): {
+  conversation: ConversationModel | undefined;
+  seenMessage: MessageWithUIFieldsType | undefined;
+} {
+  const state = window.reduxStore.getState();
+  const { messagesByConversation, messagesLookup } = state.conversations;
+  const conversationId = getSelectedConversationId(state) ?? '';
+  const messages = messagesByConversation[conversationId];
+  return {
+    conversation: window.ConversationController.get(conversationId),
+    seenMessage: messages?.isNearBottom
+      ? messagesLookup[messages.messageIds.at(-1) ?? '']
+      : undefined,
+  };
+}
+
+export async function speakAs(
+  getSpeakerId: () => string | undefined
+): Promise<void> {
+  await speakerQueue.add(async () => {
+    const speaker = window.ConversationController.get(getSpeakerId());
+    const { conversation, seenMessage } = getOpenChat();
     if (
-      id === ourConversationId ||
+      speaker == null ||
+      isMe(speaker.attributes) ||
+      !getSubpersonalityIds().includes(speaker.id) ||
       conversation?.get('draftEditMessage') != null
     ) {
       return;
     }
 
-    const aci = window.ConversationController.get(id)?.getAci();
-    const isSpeakerMember =
+    if (
       conversation != null &&
-      aci != null &&
-      isMember(conversation.attributes, aci);
-    const { messagesByConversation, messagesLookup } = state.conversations;
-    const messages = messagesByConversation[conversationId ?? ''];
-    const newestMessage = messages?.isNearBottom
-      ? messagesLookup[messages.messageIds.at(-1) ?? '']
-      : undefined;
-
-    await switchNow(
-      id,
-      isSpeakerMember && newestMessage != null
-        ? { conversation, received_at: newestMessage.received_at }
-        : undefined
-    );
-
-    if (isSpeakerMember) {
-      window.reduxActions.composer.setComposerFocus(conversation.id);
-    } else if (conversationId != null) {
-      const hasNotes =
-        window.ConversationController.get(id)?.get('active_at') != null;
-      window.reduxActions.conversations.showConversation({
-        conversationId:
-          conversationId === ourConversationId && hasNotes ? id : undefined,
-      });
+      seenMessage != null &&
+      isSubpersonalityMember(conversation, speaker.id)
+    ) {
+      await markReadLocally(conversation, seenMessage, speaker);
     }
+    if (getSubpersonalityIds().includes(conversation?.id ?? '')) {
+      await speaker.preloadNewestMessages();
+    }
+    await switchNow(speaker.id);
+
+    const chat = getOpenChat();
+    if (chat.conversation == null) {
+      return;
+    }
+    if (isSubpersonalityMember(chat.conversation, speaker.id)) {
+      if (chat.seenMessage != null) {
+        window.reduxActions.conversations.markMessageRead(
+          chat.conversation.id,
+          chat.seenMessage.id
+        );
+      }
+      window.reduxActions.composer.setComposerFocus(chat.conversation.id);
+      return;
+    }
+    window.reduxActions.conversations.showConversation({
+      conversationId:
+        getSubpersonalityIds().includes(chat.conversation.id) &&
+        speaker.get('active_at') != null
+          ? speaker.id
+          : undefined,
+    });
   });
 }
 
 export async function deleteSubpersonality(id: string): Promise<void> {
-  const subpersonality = window.ConversationController.get(id);
-  const remainingIds = getSubpersonalityIds().filter(other => other !== id);
-  const [nextId] = remainingIds;
-  const aci = subpersonality?.getAci();
-  strictAssert(
-    subpersonality != null && aci != null && nextId != null,
-    'deleteSubpersonality: cannot delete the last subpersonality'
-  );
+  await speakerQueue.add(async () => {
+    const subpersonality = window.ConversationController.get(id);
+    const nextId = getSubpersonalityIds().find(other => other !== id);
+    const aci = subpersonality?.getAci();
+    strictAssert(
+      subpersonality != null && aci != null && nextId != null,
+      'deleteSubpersonality: cannot delete the last subpersonality'
+    );
 
-  if (aci === itemStorage.user.getAci()) {
-    await switchSubpersonality(nextId);
-  }
+    if (aci === itemStorage.user.getAci()) {
+      await switchNow(nextId);
+    }
 
-  await Promise.all(
-    window.ConversationController.getAll()
-      .filter(conversation => isMember(conversation.attributes, aci))
-      .map(async conversation => {
-        if (conversation.get('isDialogue')) {
-          await conversation.destroyMessages({ source: 'local-delete' });
-          window.ConversationController.dangerouslyRemoveById(conversation.id);
-          await removeConversation(conversation.id);
-          return;
-        }
-        conversation.set({
-          membersV2: conversation
-            .get('membersV2')
-            ?.filter(member => member.aci !== aci),
-        });
-        await DataWriter.updateConversation(conversation.attributes);
-      })
-  );
-  await subpersonality.destroyMessages({ source: 'local-delete' });
-  await itemStorage.put('subpersonalities', remainingIds);
+    await Promise.all(
+      window.ConversationController.getAll()
+        .filter(conversation => isMember(conversation.attributes, aci))
+        .map(async conversation => {
+          if (conversation.get('isDialogue')) {
+            await conversation.destroyMessages({ source: 'local-delete' });
+            window.ConversationController.dangerouslyRemoveById(
+              conversation.id
+            );
+            await removeConversation(conversation.id);
+            return;
+          }
+          const members =
+            conversation.get('membersV2')?.filter(other => other.aci !== aci) ??
+            [];
+          const hasAdmin = members.some(
+            ({ role }) => role === MemberRole.ADMINISTRATOR
+          );
+          conversation.set({
+            membersV2: members.map((member, index) =>
+              hasAdmin || index > 0
+                ? member
+                : { ...member, role: MemberRole.ADMINISTRATOR }
+            ),
+          });
+          await DataWriter.updateConversation(conversation.attributes);
+        })
+    );
+    subpersonality.set({ removalStage: 'justNotification' });
+    await subpersonality.destroyMessages({ source: 'local-delete' });
+    await itemStorage.put(
+      'subpersonalities',
+      getSubpersonalityIds().filter(other => other !== id)
+    );
+  });
 }
 
 async function createGroupConversation(
@@ -337,7 +409,6 @@ async function createGroupConversation(
       groupVersion: 2,
       masterKey: Bytes.toBase64(masterKey),
       profileSharing: true,
-      timestamp: Date.now(),
     }
   );
 }
@@ -354,16 +425,20 @@ export async function createLocalGroup({
     .map(id => window.ConversationController.get(id)?.getAci())
     .filter(isNotNil);
 
-  const conversation = await createGroupConversation([ourAci, ...memberAcis], {
-    name,
-    active_at: Date.now(),
-    avatar: avatar && {
-      ...(await writeNewAttachmentData(avatar)),
-      hash: computeHash(avatar),
-    },
-    avatars,
-    groupVerifiedNameHash: computeGroupNameHash(name),
-  });
+  const conversation = await createGroupConversation(
+    uniq([ourAci, ...memberAcis]),
+    {
+      name,
+      active_at: Date.now(),
+      timestamp: Date.now(),
+      avatar: avatar && {
+        ...(await writeNewAttachmentData(avatar)),
+        hash: computeHash(avatar),
+      },
+      avatars,
+      groupVerifiedNameHash: computeGroupNameHash(name),
+    }
+  );
 
   const timestamp = Date.now();
   const createdTheGroupMessage = new MessageModel({
@@ -445,14 +520,26 @@ export async function getConversationIdForSubpersonality(
   return conversation.id;
 }
 
-export function getDialogueProps(
-  props: ConversationType,
-  attributes: Pick<ConversationAttributesType, 'membersV2'>
+export function getAttributesFromPerspective(
+  attributes: ConversationAttributesType
+): ConversationAttributesType {
+  return isMe(attributes)
+    ? omit(attributes, 'nicknameGivenName', 'nicknameFamilyName', 'note')
+    : attributes;
+}
+
+export function getPropsFromPerspective(
+  props: ConversationType
 ): ConversationType {
+  if (props.type === 'direct' && !props.isMe) {
+    return omit(props, ...NOTES_PROPS);
+  }
+  if (!props.isDialogue) {
+    return props;
+  }
+
   const ourAci = itemStorage.user.getAci();
-  const partnerAci = attributes.membersV2?.find(
-    ({ aci }) => aci !== ourAci
-  )?.aci;
+  const partnerAci = props.membersV2?.find(({ aci }) => aci !== ourAci)?.aci;
   const partner =
     partnerAci == null
       ? undefined

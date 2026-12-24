@@ -1,75 +1,46 @@
 import { createHash } from 'node:crypto';
-import { createWriteStream } from 'node:fs';
-import { mkdir, readFile, readdir, rm } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { Agent } from 'node:https';
 import { join } from 'node:path';
-import { pipeline } from 'node:stream/promises';
 import got from 'got';
 import PQueue from 'p-queue';
 import z from 'zod';
-import {
-  OptionalResourcesDictSchema,
-  type OptionalResourceType,
-} from './utils/optionalResources.mts';
+import { OptionalResourcesDictSchema } from './utils/optionalResources.mts';
 
 const ROOT_DIR = join(import.meta.dirname, '..');
 const RESOURCES_DIR = join(ROOT_DIR, 'build', 'optional-resources');
 
 async function readJSON(path: string): Promise<unknown> {
-  return JSON.parse(await readFile(path, 'utf8'));
-}
-
-async function isValidOnDisk(
-  path: string,
-  { digest, size }: OptionalResourceType
-): Promise<boolean> {
-  let data: Buffer<ArrayBuffer>;
-  try {
-    data = await readFile(path);
-  } catch (error) {
-    if (error.code === 'ENOENT') {
-      return false;
-    }
-    throw error;
-  }
-  return (
-    data.length === size &&
-    createHash('sha512').update(data).digest('base64') === digest
-  );
+  return JSON.parse(await readFile(join(ROOT_DIR, path), 'utf8'));
 }
 
 const resources = OptionalResourcesDictSchema.parse(
-  await readJSON(join(ROOT_DIR, 'build', 'optional-resources.json'))
+  await readJSON('build/optional-resources.json')
 );
 const { certificateAuthority } = z
   .object({ certificateAuthority: z.string() })
-  .parse(await readJSON(join(ROOT_DIR, 'config', 'default.json')));
+  .parse(await readJSON('config/default.json'));
 const agent = new Agent({ ca: certificateAuthority, proxyEnv: process.env });
 
 await mkdir(RESOURCES_DIR, { recursive: true });
-
-const staleNames = (await readdir(RESOURCES_DIR)).filter(
-  name => !Object.hasOwn(resources, name)
-);
-await Promise.all(staleNames.map(name => rm(join(RESOURCES_DIR, name))));
-
-const queue = new PQueue({ concurrency: 8 });
-await queue.addAll(
-  Object.entries(resources).map(([name, resource]) => async () => {
+await new PQueue({ concurrency: 8 }).addAll(
+  Object.entries(resources).map(([name, { digest, url }]) => async () => {
     const path = join(RESOURCES_DIR, name);
-    if (await isValidOnDisk(path, resource)) {
+    const isValid = (data: Uint8Array<ArrayBuffer>): boolean =>
+      createHash('sha512').update(data).digest('base64') === digest;
+    if (isValid(await readFile(path).catch(() => Buffer.alloc(0)))) {
       return;
     }
 
-    await pipeline(
-      got.stream(resource.url, {
+    const data = Buffer.from(
+      await got(url, {
         agent: { https: agent },
         timeout: { socket: 60_000 },
-      }),
-      createWriteStream(path)
+      }).buffer()
     );
-    if (!(await isValidOnDisk(path, resource))) {
+    if (!isValid(data)) {
       throw new Error(`Invalid optional resource ${name}`);
     }
+    await writeFile(path, data);
   })
 );

@@ -181,32 +181,28 @@ export function ContactModal({
               }}
             />
 
-            {!SERVERLESS && (
-              <>
-                <InAnotherCallTooltip inAnotherCall={hasActiveCall} i18n={i18n}>
-                  <AxoStackedButton.Root
-                    symbol="videocamera"
-                    label={i18n('icu:video')}
-                    discouraged={discouraged}
-                    onClick={() => {
-                      hideContactModal();
-                      onOutgoingVideoCallInConversation(conversationId);
-                    }}
-                  />
-                </InAnotherCallTooltip>
-                <InAnotherCallTooltip inAnotherCall={hasActiveCall} i18n={i18n}>
-                  <AxoStackedButton.Root
-                    symbol="phone"
-                    discouraged={discouraged}
-                    label={i18n('icu:ContactModal--voice')}
-                    onClick={() => {
-                      hideContactModal();
-                      onOutgoingAudioCallInConversation(conversationId);
-                    }}
-                  />
-                </InAnotherCallTooltip>
-              </>
-            )}
+            <InAnotherCallTooltip inAnotherCall={hasActiveCall} i18n={i18n}>
+              <AxoStackedButton.Root
+                symbol="videocamera"
+                label={i18n('icu:video')}
+                discouraged={discouraged}
+                onClick={() => {
+                  hideContactModal();
+                  onOutgoingVideoCallInConversation(conversationId);
+                }}
+              />
+            </InAnotherCallTooltip>
+            <InAnotherCallTooltip inAnotherCall={hasActiveCall} i18n={i18n}>
+              <AxoStackedButton.Root
+                symbol="phone"
+                discouraged={discouraged}
+                label={i18n('icu:ContactModal--voice')}
+                onClick={() => {
+                  hideContactModal();
+                  onOutgoingAudioCallInConversation(conversationId);
+                }}
+              />
+            </InAnotherCallTooltip>
           </AxoStackedButton.Row>
         </div>
       );
@@ -519,7 +515,9 @@ export function ContactModal({
                     />
                   </button>
                 )}
-                {!contact.isMe && renderQuickActions(contact.id)}
+                {!contact.isMe &&
+                  !contact.removalStage &&
+                  renderQuickActions(contact.id)}
                 <div className="ContactModal__divider" />
                 <div className="ContactModal__button-container">
                   {canHaveNicknameAndNote(contact) && (

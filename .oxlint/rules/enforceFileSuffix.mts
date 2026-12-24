@@ -77,6 +77,7 @@ const NODE_PACKAGES = new Set([
   '@signalapp/ringrtc',
   '@signalapp/sqlcipher',
   '@signalapp/windows-ucv',
+  'argon2',
   'config',
   'dashdash',
   'fs-extra',

@@ -252,6 +252,10 @@ import { setBatchingStrategy } from './util/messageBatcher.preload.ts';
 import { parseRemoteClientExpiration } from './util/parseRemoteClientExpiration.std.ts';
 import { addGlobalKeyboardShortcuts } from './services/addGlobalKeyboardShortcuts.preload.ts';
 import { SERVERLESS } from './severance/serverless.std.ts';
+import {
+  IncomingWebSocketRequest,
+  ServerRequestType,
+} from './textsecure/WebsocketResources.preload.ts';
 import { ensureLocalAccount } from './severance/subpersonalities.preload.ts';
 import { addSubpersonalityKeyboardShortcuts } from './severance/keyboard.preload.ts';
 import { createEventHandler } from './quill/signal-clipboard/util.dom.ts';
@@ -1876,7 +1880,14 @@ async function startApp(): Promise<void> {
     setupNetworkChangeListeners();
 
     if (SERVERLESS) {
-      messageReceiver?.startProcessingQueue();
+      messageReceiver?.handleRequest(
+        new IncomingWebSocketRequest(
+          ServerRequestType.ApiEmptyQueue,
+          undefined,
+          undefined,
+          undefined
+        )
+      );
     }
   }
 

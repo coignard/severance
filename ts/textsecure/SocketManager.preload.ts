@@ -50,10 +50,6 @@ import { getUserLanguages } from '../util/userLanguages.std.ts';
 import { getValue } from '../RemoteConfig.std.ts';
 import { parseIntOrThrow } from '../util/parseIntOrThrow.std.ts';
 import {
-  createServerlessError,
-  SERVERLESS,
-} from '../severance/serverless.std.ts';
-import {
   UNAUTHENTICATED_CHANNEL_NAME,
   AUTHENTICATED_CHANNEL_NAME,
 } from './constants.std.ts';
@@ -426,10 +422,6 @@ export class SocketManager {
   // Either returns currently connecting/active authenticated
   // IChatConnection or connects a fresh one.
   public async getAuthenticatedResource(): Promise<IChatConnection<'auth'>> {
-    if (SERVERLESS) {
-      throw createServerlessError();
-    }
-
     if (!this.#authenticated) {
       strictAssert(this.#credentials !== undefined, 'Missing credentials');
       await this.authenticate(this.#credentials);
@@ -599,14 +591,10 @@ export class SocketManager {
   }
 
   public async onNavigatorOnline(): Promise<void> {
-    if (SERVERLESS) {
-      return;
-    }
-
     log.info('onNavigatorOnline');
     this.#isNavigatorOffline = false;
     this.#backOff.reset(FIBONACCI_TIMEOUTS);
-    this.#libsignalNet.onNetworkChange();
+    this.#libsignalNet?.onNetworkChange();
 
     // Reconnect earlier if waiting
     if (this.#credentials !== undefined) {
@@ -680,10 +668,6 @@ export class SocketManager {
   }
 
   async #getUnauthenticatedResource(): Promise<IChatConnection<'unauth'>> {
-    if (SERVERLESS) {
-      throw createServerlessError();
-    }
-
     if (this.#expirationReason) {
       throw new HTTPError(`SocketManager ${this.#expirationReason} expired`, {
         code: 0,

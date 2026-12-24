@@ -201,6 +201,7 @@ import {
 import * as RemoteConfig from '../RemoteConfig.std.ts';
 import { isAlpha, isBeta, isProduction } from '../util/version.std.ts';
 import { parseIntOrThrow } from '../util/parseIntOrThrow.std.ts';
+import { SERVERLESS } from '../severance/serverless.std.ts';
 
 const { i18n } = window.SignalContext;
 
@@ -635,6 +636,10 @@ class CallingClass {
   }
 
   initialize(reduxInterface: CallingReduxInterface, sfuUrl: string): void {
+    if (SERVERLESS) {
+      return;
+    }
+
     this.#reduxInterface = reduxInterface;
     if (!reduxInterface) {
       throw new Error('CallingClass.initialize: Invalid uxActions.');

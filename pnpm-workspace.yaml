@@ -169,6 +169,7 @@ allowBuilds:
 
   # Disabled Builds: Use wildcard version
   #   ex: 'package': false
+  'argon2': false
   'bufferutil': false
   'core-js': false
   'electron-winstaller': false

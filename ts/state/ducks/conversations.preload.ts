@@ -10,9 +10,11 @@ import type { AttachmentType } from '../../types/Attachment.std.ts';
 import type { StateType as RootStateType } from '../reducer.preload.ts';
 import * as groups from '../../groups.preload.ts';
 import * as joinViaLink from '../../groups/joinViaLink.preload.ts';
+import { getOldestUnreadMention } from '../../severance/localJobs.dom.ts';
 import {
   createLocalGroup,
   getConversationIdForSubpersonality,
+  refreshConversations,
 } from '../../severance/subpersonalities.preload.ts';
 import { createLogger } from '../../logging/log.std.ts';
 import { calling } from '../../services/calling.preload.ts';
@@ -109,7 +111,7 @@ import {
   getMe,
   getMessagesByConversation,
   getPendingAvatarDownloadSelector,
-  getAllConversations,
+  getSubpersonalityConversationLookup,
 } from '../selectors/conversations.dom.ts';
 import { getIntl } from '../selectors/user.std.ts';
 import { getDefaultAvatars } from '../../types/Avatar.std.ts';
@@ -1471,7 +1473,9 @@ function _getAllConversationsInChatFolder(
     chatFolderId,
     '_getAllConversationsInChatFolder'
   );
-  const allConversations = getAllConversations(state);
+  const allConversations = Object.values(
+    getSubpersonalityConversationLookup(state)
+  );
   return allConversations.filter(conversation => {
     return isConversationInChatFolder(chatFolder, conversation);
   });
@@ -4365,13 +4369,7 @@ function scrollToOldestUnreadMention(
       return;
     }
 
-    const oldestUnreadMention =
-      await DataReader.getOldestUnreadMentionOfMeForConversation(
-        conversationId,
-        {
-          includeStoryReplies: !isGroup(conversation),
-        }
-      );
+    const oldestUnreadMention = await getOldestUnreadMention(conversationId);
 
     if (!oldestUnreadMention) {
       log.warn(`No unread mention found for conversation: [${conversationId}]`);
@@ -5570,6 +5568,7 @@ function updateNicknameAndNote(
     await DataWriter.updateConversation(conversationModel.attributes);
     const conversation = conversationModel.format();
     dispatch(conversationsUpdated([conversation]));
+    refreshConversations();
     conversationModel.captureChange('nicknameAndNote');
   };
 }
@@ -5645,6 +5644,7 @@ function updateMessageLookup(
     messagesByConversation: {
       ...messagesByConversation,
       [conversationId]: {
+        isNearBottom: existingConversation?.isNearBottom,
         messageChangeCounter: 0,
         scrollToMessageId,
         scrollToMessageCounter: existingConversation

@@ -3,6 +3,7 @@
 
 import * as RemoteConfig from '../RemoteConfig.std.ts';
 import { getDiscriminator, getNickname } from '../types/Username.std.ts';
+import { SERVERLESS } from '../severance/serverless.std.ts';
 import { parseIntWithFallback } from './parseIntWithFallback.std.ts';
 
 export function getMaxNickname(): number {
@@ -53,6 +54,10 @@ export function isUsernameValid(username: string): boolean {
 }
 
 export function getUsernameFromSearch(searchTerm: string): string | undefined {
+  if (SERVERLESS) {
+    return undefined;
+  }
+
   let modifiedTerm = searchTerm.trim();
 
   if (ALL_DIGITS.test(modifiedTerm)) {
@@ -71,6 +76,10 @@ export function getUsernameFromSearch(searchTerm: string): string | undefined {
 }
 
 export function isProbablyAUsername(text: string): boolean {
+  if (SERVERLESS) {
+    return false;
+  }
+
   const searchTerm = text.trim();
 
   if (searchTerm.startsWith('@')) {

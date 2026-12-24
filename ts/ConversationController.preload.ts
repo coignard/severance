@@ -18,6 +18,7 @@ import {
   isGroup,
   isGroupV1,
   isGroupV2,
+  isMe,
 } from './util/whatTypeOfConversation.dom.ts';
 import {
   doesAttachmentExist,
@@ -410,7 +411,10 @@ export class ConversationController {
             activeAt: conversation.get('active_at') ?? undefined,
             isArchived: conversation.get('isArchived'),
             isBlocked: conversation.isBlocked(),
-            left: conversation.get('left'),
+            left:
+              conversation.get('left') ||
+              (isDirectConversation(conversation.attributes) &&
+                !isMe(conversation.attributes)),
             markedUnread: conversation.get('markedUnread'),
             muteExpiresAt: conversation.get('muteExpiresAt'),
             unreadCount: conversation.get('unreadCount'),

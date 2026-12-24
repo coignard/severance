@@ -60,7 +60,10 @@ import { getIdentifierHash } from '../Crypto.node.ts';
 import { getAvatarPlaceholderGradient } from '../utils/getAvatarPlaceholderGradient.std.ts';
 import { itemStorage } from '../textsecure/Storage.dom.ts';
 import { getConversationBubbleColor } from './conversationBubbleColor.std.ts';
-import { getDialogueProps } from '../severance/subpersonalities.preload.ts';
+import {
+  getAttributesFromPerspective,
+  getPropsFromPerspective,
+} from '../severance/subpersonalities.preload.ts';
 
 const { sortBy } = lodash;
 
@@ -85,7 +88,7 @@ function sortConversationTitles(
 // Note: If you start relying on an attribute that is in
 //   `ATTRIBUTES_THAT_DONT_INVALIDATE_PROPS_CACHE`, remove it from that list.
 export function getConversation(model: ConversationModel): ConversationType {
-  const { attributes } = model;
+  const attributes = getAttributesFromPerspective(model.attributes);
   const typingValues = sortBy(
     Object.values(model.contactTypingTimers || {}),
     'timestamp'
@@ -280,5 +283,5 @@ export function getConversation(model: ConversationModel): ConversationType {
     voiceNotePlaybackRate: attributes.voiceNotePlaybackRate,
   };
 
-  return attributes.isDialogue ? getDialogueProps(props, attributes) : props;
+  return getPropsFromPerspective(props);
 }

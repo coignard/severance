@@ -31,7 +31,7 @@ export function isVoiceMessagePlayed(
     return false;
   }
 
-  if (isIncoming(message)) {
+  if (isIncoming(message) || message.readStatus === ReadStatus.Viewed) {
     return message.readStatus === ReadStatus.Viewed;
   }
 

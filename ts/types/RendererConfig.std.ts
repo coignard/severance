@@ -40,6 +40,7 @@ export const rendererConfigSchema = z.object({
   dnsFallback: DNSFallbackSchema,
   environment: environmentSchema,
   isMockTestEnvironment: z.boolean(),
+  hasPassword: z.boolean(),
   homePath: configRequiredStringSchema,
   hostname: configRequiredStringSchema,
   installPath: configRequiredStringSchema,

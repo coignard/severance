@@ -69,6 +69,7 @@ const IPC: IPCType = {
   },
   deleteAllLogs: () => ipc.invoke('delete-all-logs'),
   promptOSAuth,
+  requestPassword: mode => ipc.send('severance:password-request', mode),
   showSaveDialog: (
     defaultPath: string
   ): Promise<{

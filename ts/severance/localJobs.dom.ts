@@ -1,197 +1,57 @@
 import lodash from 'lodash';
 
-import type { ConversationQueueJobData } from '../jobs/conversationJobQueue.preload.ts';
-import { getMessageById } from '../messages/getMessageById.dom.ts';
-import {
-  SendActionType,
-  isRead,
-  sendStateReducer,
-} from '../messages/MessageSendState.std.ts';
-import type { SendStateByConversationId } from '../messages/MessageSendState.std.ts';
+import { createLogger } from '../logging/log.std.ts';
+import { SendStatus, isRead } from '../messages/MessageSendState.std.ts';
 import type { MessageAttributesType } from '../model-types.std.ts';
 import type { ConversationModel } from '../models/conversations.preload.ts';
-import * as pollVoteUtil from '../polls/util.std.ts';
-import * as reactionUtil from '../reactions/util.std.ts';
+import { MessageModel } from '../models/messages.dom.ts';
 import { DataReader } from '../sql/Client.dom.ts';
-import { itemStorage } from '../textsecure/Storage.dom.ts';
 import { BodyRange } from '../types/BodyRange.std.ts';
-import { PollTerminateSendStatus } from '../types/Polls.dom.ts';
-import type { AciString } from '../types/ServiceId.std.ts';
+import { getChangesForPropAtTimestamp } from '../util/editHelpers.std.ts';
+import { getMessageSentTimestamp } from '../util/getMessageSentTimestamp.std.ts';
+import { isMe } from '../util/whatTypeOfConversation.dom.ts';
 
-const { mapValues } = lodash;
+const { takeRightWhile } = lodash;
 
-function markDelivered(
-  sendStateByConversationId: SendStateByConversationId | undefined
-): SendStateByConversationId {
-  const updatedAt = Date.now();
-  return mapValues(sendStateByConversationId, sendState =>
-    sendStateReducer(sendState, {
-      type: SendActionType.GotDeliveryReceipt,
-      updatedAt,
-    })
-  );
-}
+const log = createLogger('localJobs');
 
-function markReadBy(
-  readerId: string,
-  updatedAt: number,
-  sendStateByConversationId: SendStateByConversationId | undefined
-): SendStateByConversationId | undefined {
+export function isUnread(
+  { sendStateByConversationId }: MessageAttributesType,
+  readerId = window.ConversationController.getOurConversationIdOrThrow()
+): boolean {
   const sendState = sendStateByConversationId?.[readerId];
-  if (sendState == null) {
-    return sendStateByConversationId;
-  }
-  return {
-    ...sendStateByConversationId,
-    [readerId]: sendStateReducer(sendState, {
-      type: SendActionType.GotReadReceipt,
-      updatedAt,
-    }),
-  };
-}
-
-async function updateMessage(
-  messageId: string,
-  getChanges: (
-    attributes: Readonly<MessageAttributesType>
-  ) => Partial<MessageAttributesType> | undefined
-): Promise<void> {
-  const message = await getMessageById(messageId);
-  const changes = message && getChanges(message.attributes);
-  if (message == null || changes == null) {
-    return;
-  }
-  message.set(changes);
-  await window.MessageCache.saveMessage(message.attributes);
-}
-
-export async function completeJobLocally(
-  conversation: ConversationModel,
-  data: ConversationQueueJobData
-): Promise<void> {
-  const ourConversationId =
-    window.ConversationController.getOurConversationIdOrThrow();
-
-  switch (data.type) {
-    case 'NormalMessage':
-      await updateMessage(data.messageId, message => ({
-        sendStateByConversationId: markDelivered(
-          message.sendStateByConversationId
-        ),
-        editHistory: message.editHistory?.map(edit => ({
-          ...edit,
-          sendStateByConversationId: markDelivered(
-            edit.sendStateByConversationId
-          ),
-        })),
-        expirationStartTimestamp:
-          message.expirationStartTimestamp ?? Date.now(),
-        errors: [],
-      }));
-      conversation.debouncedUpdateLastMessage();
-      break;
-    case 'Reaction':
-      await updateMessage(data.messageId, ({ reactions = [] }) => {
-        const { pendingReaction } =
-          reactionUtil.getNewestPendingOutgoingReaction(
-            reactions,
-            ourConversationId
-          );
-        if (pendingReaction == null) {
-          return undefined;
-        }
-        const sentReactions = reactionUtil.markOutgoingReactionSent(
-          reactions,
-          pendingReaction,
-          Object.keys(pendingReaction.isSentByConversationId ?? {})
-        );
-        return { reactions: sentReactions.length ? sentReactions : undefined };
-      });
-      break;
-    case 'DeleteForEveryone':
-      await updateMessage(data.targetMessageId, () => ({
-        deletedForEveryoneSendStatus: {},
-        deletedForEveryoneFailed: undefined,
-      }));
-      break;
-    case 'PollVote':
-      await updateMessage(data.pollMessageId, ({ poll }) => {
-        const pendingVote = poll?.votes?.find(
-          vote =>
-            vote.fromConversationId === ourConversationId &&
-            vote.sendStateByConversationId != null
-        );
-        if (poll?.votes == null || pendingVote == null) {
-          return undefined;
-        }
-        return {
-          poll: {
-            ...poll,
-            votes: pollVoteUtil.markOutgoingPollVoteSent(
-              poll.votes,
-              pendingVote,
-              markDelivered(pendingVote.sendStateByConversationId)
-            ),
-          },
-        };
-      });
-      break;
-    case 'PollTerminate':
-      await updateMessage(data.pollMessageId, ({ poll }) =>
-        poll == null
-          ? undefined
-          : {
-              poll: {
-                ...poll,
-                terminateSendStatus: PollTerminateSendStatus.Complete,
-              },
-            }
-      );
-      break;
-    default:
-      break;
-  }
-}
-
-type Reader = Readonly<{ id: string; aci: AciString }>;
-
-function getReader(): Reader {
-  return {
-    id: window.ConversationController.getOurConversationIdOrThrow(),
-    aci: itemStorage.user.getCheckedAci(),
-  };
+  return sendState != null && !isRead(sendState.status);
 }
 
 async function getUnreadMessages(
   conversationId: string,
-  reader: Reader
+  reader: ConversationModel,
+  limit = 10
 ): Promise<Array<MessageAttributesType>> {
   const messages = await DataReader.getOlderMessagesByConversation({
     conversationId,
     includeStoryReplies: false,
+    limit,
     storyId: undefined,
   });
-
-  const unread = new Array<MessageAttributesType>();
-  for (const message of messages.toReversed()) {
-    const sendState = message.sendStateByConversationId?.[reader.id];
-    if (
-      message.sourceServiceId === reader.aci ||
-      (sendState != null && isRead(sendState.status))
-    ) {
-      break;
-    }
-    if (message.type === 'outgoing' && sendState != null) {
-      unread.push(message);
-    }
-  }
-  return unread;
+  const received = messages.filter(
+    ({ type, sourceServiceId }) =>
+      type === 'outgoing' && sourceServiceId !== reader.getAci()
+  );
+  const unread = takeRightWhile(received, message =>
+    isUnread(message, reader.id)
+  );
+  return (unread.length === 0 && limit > 10) ||
+    unread.length < received.length ||
+    messages.length < limit
+    ? unread
+    : getUnreadMessages(conversationId, reader, limit * 10);
 }
 
 export async function markReadLocally(
   conversation: ConversationModel,
   readMessage: Readonly<{ received_at: number }>,
-  reader = getReader()
+  reader = window.ConversationController.getOurConversationOrThrow()
 ): Promise<void> {
   const unread = (await getUnreadMessages(conversation.id, reader)).filter(
     message => message.received_at <= readMessage.received_at
@@ -200,55 +60,59 @@ export async function markReadLocally(
     return;
   }
 
-  const updatedAt = Date.now();
   await Promise.all(
-    unread.map(({ id }) =>
-      updateMessage(id, message => {
-        const readTimestamp = message.editMessageTimestamp ?? message.timestamp;
-        return {
-          sendStateByConversationId: markReadBy(
-            reader.id,
-            updatedAt,
-            message.sendStateByConversationId
-          ),
-          editHistory: message.editHistory?.map(edit =>
-            edit.timestamp === readTimestamp
-              ? {
-                  ...edit,
-                  sendStateByConversationId: markReadBy(
-                    reader.id,
-                    updatedAt,
-                    edit.sendStateByConversationId
-                  ),
-                }
-              : edit
-          ),
-        };
-      })
-    )
+    unread.map(async attributes => {
+      const message = window.MessageCache.register(
+        new MessageModel(attributes)
+      );
+      message.set({
+        ...getChangesForPropAtTimestamp({
+          log,
+          message: message.attributes,
+          prop: 'sendStateByConversationId',
+          targetTimestamp: getMessageSentTimestamp(message.attributes, { log }),
+          value: {
+            ...message.get('sendStateByConversationId'),
+            [reader.id]: { status: SendStatus.Read, updatedAt: Date.now() },
+          },
+        }),
+      });
+      await window.MessageCache.saveMessage(message);
+    })
   );
-  conversation.debouncedUpdateLastMessage();
+  await conversation.updateLastMessage();
+}
+
+function isMentioned(
+  { bodyRanges = [] }: MessageAttributesType,
+  reader: ConversationModel
+): boolean {
+  return bodyRanges.some(
+    range => BodyRange.isMention(range) && range.mentionAci === reader.getAci()
+  );
+}
+
+export async function getOldestUnreadMention(
+  conversationId: string
+): Promise<MessageAttributesType | undefined> {
+  const reader = window.ConversationController.getOurConversationOrThrow();
+  const unread = await getUnreadMessages(conversationId, reader);
+  return unread.find(message => isMentioned(message, reader));
 }
 
 export async function countUnread(
   conversationId: string,
-  reader: Reader
+  reader: ConversationModel
 ): Promise<[number, number]> {
   const unread = await getUnreadMessages(conversationId, reader);
-  const mentions = unread.filter(message =>
-    message.bodyRanges?.some(
-      range => BodyRange.isMention(range) && range.mentionAci === reader.aci
-    )
-  );
+  const mentions = unread.filter(message => isMentioned(message, reader));
   return [unread.length, mentions.length];
 }
 
 export async function getUnreadLocally(
   conversation: ConversationModel
 ): Promise<[number, number]> {
-  const reader = getReader();
+  const reader = window.ConversationController.getOurConversationOrThrow();
   const counts = await countUnread(conversation.id, reader);
-  return reader.aci === itemStorage.user.getAci()
-    ? counts
-    : getUnreadLocally(conversation);
+  return isMe(reader.attributes) ? counts : getUnreadLocally(conversation);
 }

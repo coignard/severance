@@ -45,6 +45,7 @@ import { searchConversationTitles } from '../../util/searchConversationTitles.st
 import { isDirectConversation } from '../../util/whatTypeOfConversation.dom.ts';
 import { isConversationSMSOnly } from '../../util/isConversationSMSOnly.std.ts';
 import { isConversationUnread } from '../../util/countUnreadStats.std.ts';
+import { isUnread } from '../../severance/localJobs.dom.ts';
 import { getSelectedConversationId } from '../selectors/nav.std.ts';
 import type {
   AsyncStateThunk,
@@ -52,7 +53,7 @@ import type {
   SyncStateThunk,
 } from '../types.std.ts';
 
-const { debounce, omit, reject } = lodash;
+const { debounce, omit, reject, uniqBy } = lodash;
 
 const log = createLogger('search');
 
@@ -516,11 +517,12 @@ async function queryMessages({
       });
     }
 
-    return await dataSearchMessages({
+    const messages = await dataSearchMessages({
       query,
       contactServiceIdsMatchingQuery,
-      filterByUnread,
+      filterByUnread: false,
     });
+    return messages.filter(message => !filterByUnread || isUnread(message));
   } catch (e) {
     return [];
   }
@@ -583,12 +585,15 @@ async function queryConversationsAndContacts(
     return !messagesDeleted;
   });
 
-  const searchResults: Array<ConversationType> = filterAndSortConversations(
-    visibleConversations,
-    normalizedQuery,
-    regionCode,
-    filterByUnread,
-    conversationToInject
+  const searchResults: Array<ConversationType> = uniqBy(
+    filterAndSortConversations(
+      visibleConversations,
+      normalizedQuery,
+      regionCode,
+      filterByUnread,
+      conversationToInject
+    ),
+    ({ id, serviceId }) => serviceId ?? id
   );
 
   // Split into two groups - active conversations and items just from address book

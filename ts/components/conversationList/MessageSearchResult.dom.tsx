@@ -135,7 +135,7 @@ export const MessageSearchResult: FunctionComponent<PropsType> = memo(
         );
       }
     } else {
-      if (to.type === 'group' || !to.isMe) {
+      if (!to.isMe) {
         headerName = (
           <span>
             <I18n

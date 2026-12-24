@@ -6,6 +6,7 @@ import type { JSX } from 'react';
 import classNames from 'classnames';
 import { useRestoreFocus } from '../hooks/useRestoreFocus.dom.ts';
 import type { LocalizerType } from '../types/Util.std.ts';
+import { SERVERLESS } from '../severance/serverless.std.ts';
 
 export type Props = {
   platform: string;
@@ -154,16 +155,6 @@ function getNavigationShortcuts(i18n: LocalizerType): Array<ShortcutType> {
       id: 'Keyboard--open-emoji-chooser',
       description: i18n('icu:Keyboard--open-emoji-chooser'),
       keys: [['commandOrCtrl', 'shift', 'J']],
-    },
-    {
-      id: 'Keyboard--open-sticker-chooser',
-      description: i18n('icu:Keyboard--open-sticker-chooser'),
-      keys: [['commandOrCtrl', 'shift', 'O']],
-    },
-    {
-      id: 'Keyboard--open-gif-chooser',
-      description: i18n('icu:Keyboard--open-gif-chooser'),
-      keys: [['commandOrCtrl', 'shift', 'G']],
     },
     {
       id: 'Keyboard--begin-recording-voice-note',
@@ -425,7 +416,7 @@ export function ShortcutGuide(props: Props): JSX.Element {
               )}
             </div>
           </div>
-          <div className="module-shortcut-guide__section">
+          <div className="module-shortcut-guide__section" hidden={SERVERLESS}>
             <div className="module-shortcut-guide__section-header">
               {i18n('icu:Keyboard--calling-header')}
             </div>

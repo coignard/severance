@@ -61,6 +61,7 @@ function NavTabsItemBadges({
 
 type NavTabProps = Readonly<{
   hasError?: boolean;
+  hidden?: boolean;
   i18n: LocalizerType;
   iconClassName: string;
   id: NavTab;
@@ -74,6 +75,7 @@ type TabRenderFunction = NonNullable<TabProps['render']>;
 
 function NavTabsItem({
   hasError,
+  hidden,
   i18n,
   iconClassName,
   id,
@@ -100,6 +102,9 @@ function NavTabsItem({
     [label]
   );
 
+  if (hidden) {
+    return null;
+  }
   return (
     <Tab
       id={id}
@@ -281,16 +286,15 @@ export function NavTabs({
               unreadCountBadgeType
             )}
           />
-          {!SERVERLESS && (
-            <NavTabsItem
-              i18n={i18n}
-              id={NavTab.Calls}
-              label={i18n('icu:NavTabs__ItemLabel--Calls')}
-              iconClassName="NavTabs__ItemIcon--Calls"
-              navTabClassName="NavTabs__Item--Calls"
-              unreadCount={unreadCallsCount}
-            />
-          )}
+          <NavTabsItem
+            hidden={SERVERLESS}
+            i18n={i18n}
+            id={NavTab.Calls}
+            label={i18n('icu:NavTabs__ItemLabel--Calls')}
+            iconClassName="NavTabs__ItemIcon--Calls"
+            navTabClassName="NavTabs__Item--Calls"
+            unreadCount={unreadCallsCount}
+          />
           {storiesEnabled && (
             <NavTabsItem
               i18n={i18n}

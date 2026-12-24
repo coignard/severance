@@ -6,7 +6,8 @@ import type { ReactNode, JSX } from 'react';
 import { useCallback, useId } from 'react';
 import type { Key } from 'react-aria';
 import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
-import type { FunPickerTabKey } from '../constants.dom.tsx';
+import { FunPickerTabKey } from '../constants.dom.tsx';
+import { SERVERLESS } from '../../../severance/serverless.std.ts';
 
 export type FunTabsProps = Readonly<{
   value: FunPickerTabKey;
@@ -55,7 +56,10 @@ export type FunTabProps = Readonly<{
   children: ReactNode;
 }>;
 
-export function FunPickerTab(props: FunTabProps): JSX.Element {
+export function FunPickerTab(props: FunTabProps): JSX.Element | null {
+  if (SERVERLESS && props.id !== FunPickerTabKey.EmojisTab) {
+    return null;
+  }
   return (
     <Tab className="FunTabs__Tab" id={props.id}>
       {({ isSelected }) => {

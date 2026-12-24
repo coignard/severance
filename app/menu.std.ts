@@ -24,14 +24,8 @@ export const createTemplate = (
   }
 
   const {
-    isProduction,
     devTools,
     includeSetup,
-    openContactUs,
-    openForums,
-    openJoinTheBeta,
-    openReleaseNotes,
-    openSupportPage,
     platform,
     setupAsNewDevice,
     setupAsStandalone,
@@ -39,10 +33,8 @@ export const createTemplate = (
     forceUpdate,
     showAbout,
     showDebugLog,
-    changePassword,
     showKeyboardShortcuts,
     showSettings,
-    openArtCreator,
     zoomIn,
     zoomOut,
     zoomReset,
@@ -52,14 +44,6 @@ export const createTemplate = (
     {
       label: i18n('icu:mainMenuFile'),
       submenu: [
-        {
-          label: `${i18n('icu:Password__title')}…`,
-          click: changePassword,
-        },
-        {
-          label: i18n('icu:mainMenuCreateStickers'),
-          click: openArtCreator,
-        },
         {
           label: i18n('icu:mainMenuSettings'),
           accelerator: 'CommandOrControl+,',
@@ -186,33 +170,6 @@ export const createTemplate = (
           accelerator: 'CmdOrCtrl+/',
           click: showKeyboardShortcuts,
         },
-        {
-          type: 'separator',
-        },
-        {
-          label: i18n('icu:contactUs'),
-          click: openContactUs,
-        },
-        {
-          label: i18n('icu:goToReleaseNotes'),
-          click: openReleaseNotes,
-        },
-        {
-          label: i18n('icu:goToForums'),
-          click: openForums,
-        },
-        {
-          label: i18n('icu:goToSupportPage'),
-          click: openSupportPage,
-        },
-        ...(isProduction
-          ? [
-              {
-                label: i18n('icu:joinTheBeta'),
-                click: openJoinTheBeta,
-              },
-            ]
-          : []),
         {
           type: 'separator',
         },

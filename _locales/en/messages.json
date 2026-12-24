@@ -252,7 +252,7 @@
     "description": "Description of a confirmation popup shown if the database cannot start up properly and the user selects 'delete data and restart'"
   },
   "icu:databaseError__startOldVersion": {
-    "messageformat": "The version of your database does not match this version of Signal. Make sure you are opening the newest version of Signal on your computer.",
+    "messageformat": "Severance could not open its database. If macOS asks for access to the keychain, allow it. Make sure you are opening the newest version of Severance. If nothing helps, restore the data folder from a backup.",
     "description": "Text in a popup shown if the app cannot start because the user started an older version of Signal"
   },
   "icu:databaseError__safeStorageBackendChange": {
@@ -832,7 +832,7 @@
     "description": "Description of what will happen with your debug log"
   },
   "icu:debugLogExplanation--close": {
-    "messageformat": "This log will be posted publicly online for contributors to view. You may download it before submitting.",
+    "messageformat": "This log is never sent anywhere. You can save it to a file.",
     "description": "Explanation text shown in the debug log window when opened in close mode - the user can't submit, just view"
   },
   "icu:debugLogError": {
@@ -1771,11 +1771,11 @@
     "description": "Conversation Header > Delete Action > Delete Messages Confirmation Modal > Title. Previously known as icu:ConversationHeader__DeleteMessagesConfirmation__title"
   },
   "icu:ConversationHeader__DeleteConversationConfirmation__description-with-sync": {
-    "messageformat": "All messages in this chat will be deleted from all your devices.",
+    "messageformat": "All messages in this chat will be deleted for all subpersonalities.",
     "description": "Description for confirmation modal to delete a conversation"
   },
   "icu:ConversationHeader__DeleteConversationConfirmation__description-with-sync--still-member": {
-    "messageformat": "All messages in this chat will be deleted from all your devices. You will still be a member of this group.",
+    "messageformat": "All messages in this chat will be deleted for all subpersonalities. You will still be a member of this group.",
     "description": "Description for confirmation modal to delete a conversation, if you are still part of the group."
   },
   "icu:ConversationHeader__ContextMenu__LeaveGroupAction__title": {
@@ -3022,7 +3022,7 @@
     "description": "Header of the full-screen delete data confirmation screen"
   },
   "icu:deleteAllDataBody": {
-    "messageformat": "Delete all data and messages from this version of Signal Desktop? Your Signal account and data on your phone or other linked devices will not be deleted.",
+    "messageformat": "All subpersonalities, messages and files will be deleted forever.",
     "description": "Text describing what exactly will happen if the user clicks the button to delete all data"
   },
   "icu:deleteAllDataProgress": {
@@ -3349,7 +3349,7 @@
     "description": "Name for the conversation with your own phone number"
   },
   "icu:noteToSelfHero": {
-    "messageformat": "You can add notes for yourself in this chat. If your account has any linked devices, new notes will be synced.",
+    "messageformat": "You can add notes for yourself in this chat.",
     "description": "Description for the Note to Self conversation"
   },
   "icu:notificationDrawAttention": {
@@ -3369,7 +3369,7 @@
     "description": "Label for header to go to stories view"
   },
   "icu:contactSearchPlaceholder": {
-    "messageformat": "Name, username, or number",
+    "messageformat": "Name",
     "description": "Placeholder to use when searching for contacts in the composer"
   },
   "icu:noContactsFound": {
@@ -7139,7 +7139,7 @@
     "description": "Title for the edit nickname and note modal"
   },
   "icu:EditNicknameAndNoteModal__Description": {
-    "messageformat": "Nicknames & notes are stored with Signal and end-to-end encrypted. They are only visible to you.",
+    "messageformat": "Every subpersonality sees nicknames & notes except the one they are about.",
     "description": "Description for the edit nickname and note modal"
   },
   "icu:EditNicknameAndNoteModal__FirstName__Label": {
@@ -7491,7 +7491,7 @@
     "description": "delete selected messages > confirmation modal > title"
   },
   "icu:DeleteMessagesModal--description": {
-    "messageformat": "Who would you like to delete {count, plural, one {this message} other {these messages}} for?",
+    "messageformat": "Deleted without a trace, {count, plural, one {this message disappears} other {these messages disappear}} for all subpersonalities.",
     "description": "delete selected messages > confirmation modal > description"
   },
   "icu:DeleteMessagesModal--description--noteToSelf--deleteSync": {
@@ -7499,7 +7499,7 @@
     "description": "within note to self conversation > delete selected messages > confirmation modal > description"
   },
   "icu:DeleteMessagesModal--deleteForMe": {
-    "messageformat": "Delete for me",
+    "messageformat": "Delete without a trace",
     "description": "delete selected messages > confirmation modal > delete for me"
   },
   "icu:DeleteMessagesModal--deleteForEveryone": {
@@ -10804,7 +10804,7 @@
     "description": "Text of the first step of the instructions from MediaPermissionsModal"
   },
   "icu:MediaPermissionsModal__step-2": {
-    "messageformat": "Turn on “Signal”",
+    "messageformat": "Turn on “Severance”",
     "description": "macOS only. Text of the second step of the instructions from MediaPermissionsModal"
   },
   "icu:MediaPermissionsModal__step-2--windows--microphone": {
@@ -12846,7 +12846,7 @@
     "messageformat": "Delete {name}?"
   },
   "icu:Subpersonalities__delete-body": {
-    "messageformat": "Its dialogues will be deleted and it will be removed from groups. Its messages in groups will stay."
+    "messageformat": "Its notes and dialogues will be deleted forever. It will be removed from groups, but its messages there will stay."
   },
   "icu:Subpersonalities__composer-placeholder": {
     "messageformat": "Message as {name}"
@@ -12854,14 +12854,32 @@
   "icu:Password__title": {
     "messageformat": "Password"
   },
+  "icu:Password__title--unlock": {
+    "messageformat": "Enter your password"
+  },
+  "icu:Password__title--set": {
+    "messageformat": "Set password"
+  },
+  "icu:Password__title--change": {
+    "messageformat": "Change password"
+  },
+  "icu:Password__title--remove": {
+    "messageformat": "Turn off password"
+  },
   "icu:Password__description--unlock": {
-    "messageformat": "Enter your password to open Severance."
+    "messageformat": "Severance is encrypted with your password."
   },
-  "icu:Password__description--encrypt": {
-    "messageformat": "Enter your password once more to encrypt the database. Close this window to go on without a password."
+  "icu:Password__description--set": {
+    "messageformat": "Everything in Severance will be encrypted with this password. If you forget it, your data cannot be recovered."
   },
-  "icu:Password__description--new": {
-    "messageformat": "At least {length, number} characters. If you forget your password, your data cannot be recovered."
+  "icu:Password__description--change": {
+    "messageformat": "If you forget the new password, your data cannot be recovered."
+  },
+  "icu:Password__description--remove": {
+    "messageformat": "Anyone who can use this computer will be able to open Severance."
+  },
+  "icu:Password__settings": {
+    "messageformat": "Encrypts everything in Severance with a password that you enter at every start. Severance will restart to continue."
   },
   "icu:Password__current": {
     "messageformat": "Current password"
@@ -12870,21 +12888,21 @@
     "messageformat": "New password"
   },
   "icu:Password__repeat": {
-    "messageformat": "Repeat password"
+    "messageformat": "Repeat new password"
   },
   "icu:Password__unlock": {
     "messageformat": "Unlock"
   },
+  "icu:Password__length": {
+    "messageformat": "At least {length, number} characters"
+  },
   "icu:Password__error--wrong": {
     "messageformat": "Wrong password"
   },
-  "icu:Password__error--short": {
-    "messageformat": "The password is shorter than {length, number} characters"
-  },
   "icu:Password__error--mismatch": {
-    "messageformat": "The passwords do not match"
+    "messageformat": "Passwords do not match"
   },
-  "icu:Password__busy": {
-    "messageformat": "Please wait…"
+  "icu:Password__error--failed": {
+    "messageformat": "Nothing was changed. Make sure there is enough free disk space."
   }
 }

@@ -440,8 +440,7 @@ export function ConversationDetails({
               }}
             />
           )}
-          {!SERVERLESS &&
-            !conversation.isMe &&
+          {!conversation.isMe &&
             !isReservedConversation &&
             !isGroupDataDeleted && (
               <>

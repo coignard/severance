@@ -275,7 +275,7 @@ export function AvatarEditor({
           setTimeout(() => onCancel(), 500);
         }}
         onSave={() => {
-          if (selectedAvatar && selectedAvatar.imagePath !== 'TMP') {
+          if (selectedAvatar) {
             replaceAvatar(selectedAvatar, selectedAvatar, conversationId);
           }
 

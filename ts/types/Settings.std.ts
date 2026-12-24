@@ -6,6 +6,7 @@ import semver from 'semver';
 import type { OSType } from '../util/os/shared.std.ts';
 import { SystemTraySetting } from './SystemTraySetting.std.ts';
 import { isNotUpdatable, isProduction } from '../util/version.std.ts';
+import { SERVERLESS } from '../severance/serverless.std.ts';
 
 // Login item settings are only supported on macOS and Windows, according to [Electron's
 //   docs][0].
@@ -59,7 +60,7 @@ export const isAutoDownloadUpdatesSupported = (
   OS: OSType,
   appVersion: string
 ): boolean => {
-  if (isNotUpdatable(appVersion)) {
+  if (SERVERLESS || isNotUpdatable(appVersion)) {
     return false;
   }
   return (

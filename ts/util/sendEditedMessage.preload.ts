@@ -43,6 +43,7 @@ import { timeAndLogIfTooLong } from './timeAndLogIfTooLong.std.ts';
 import { makeQuote } from './makeQuote.preload.ts';
 import { getMessageSentTimestamp } from './getMessageSentTimestamp.std.ts';
 import { itemStorage } from '../textsecure/Storage.dom.ts';
+import { SERVERLESS } from '../severance/serverless.std.ts';
 
 const log = createLogger('sendEditedMessage');
 
@@ -152,13 +153,15 @@ export async function sendEditedMessage(
     map(recipientConversations, c => c.id),
     [fromId]
   );
-  const sendStateByConversationId = zipObject(
-    recipientConversationIds,
-    repeat({
-      status: SendStatus.Pending,
-      updatedAt: timestamp,
-    })
-  );
+  const sendStateByConversationId = SERVERLESS
+    ? targetMessage.get('sendStateByConversationId')
+    : zipObject(
+        recipientConversationIds,
+        repeat({
+          status: SendStatus.Pending,
+          updatedAt: timestamp,
+        })
+      );
 
   const originalAttachments = targetMessage.get('attachments');
   let previewToSend: Array<LinkPreviewType> | undefined = preview;

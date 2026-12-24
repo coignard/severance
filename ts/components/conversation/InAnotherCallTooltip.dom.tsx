@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 
 import type { LocalizerType } from '../../types/I18N.std.ts';
 import { AxoTooltip } from '@signalapp/axo/AxoTooltip';
+import { SERVERLESS } from '../../severance/serverless.std.ts';
 
 type Props = {
   i18n: LocalizerType;
@@ -21,6 +22,9 @@ export function InAnotherCallTooltip({
   children,
   inAnotherCall,
 }: Props): ReactNode {
+  if (SERVERLESS) {
+    return null;
+  }
   if (!inAnotherCall) {
     return children;
   }

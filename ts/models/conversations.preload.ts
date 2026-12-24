@@ -3841,7 +3841,7 @@ export class ConversationModel {
   async maybeSetPendingUniversalTimer(
     hasUserInitiatedMessages: boolean
   ): Promise<void> {
-    if (!isDirectConversation(this.attributes)) {
+    if (!isDirectConversation(this.attributes) && !this.get('isDialogue')) {
       return;
     }
 
@@ -4366,7 +4366,7 @@ export class ConversationModel {
 
     this.set({
       ...draftProperties,
-      ...lastMessageProperties,
+      ...(isEditMessage ? {} : lastMessageProperties),
       ...(enabledProfileSharing ? { profileSharing: true } : {}),
       ...(dontAddMessage ? {} : this.incrementSentMessageCount({ dry: true })),
       // If it's an edit message we don't want to optimistically set the
@@ -4443,7 +4443,7 @@ export class ConversationModel {
 
     this.clearTypingTimers();
 
-    let expirationStartTimestamp: number | undefined;
+    let expirationStartTimestamp = SERVERLESS ? now : undefined;
     let expireTimer: DurationInSeconds | undefined;
 
     // For normal messages and 1:1 story replies, we use the parent conversation's timer
@@ -4557,7 +4557,7 @@ export class ConversationModel {
       sendStateByConversationId: zipObject(
         recipientConversationIds,
         repeat({
-          status: SendStatus.Pending,
+          status: SERVERLESS ? SendStatus.Delivered : SendStatus.Pending,
           updatedAt: now,
         })
       ),
@@ -5375,10 +5375,10 @@ export class ConversationModel {
       sendReadReceipts: true,
     }
   ): Promise<void> {
-    await markConversationRead(this.attributes, readMessage, options);
-    if (SERVERLESS && options.sendReadReceipts) {
+    if (SERVERLESS) {
       await markReadLocally(this, readMessage);
     }
+    await markConversationRead(this.attributes, readMessage, options);
     this.throttledUpdateUnread();
   }
 
@@ -5860,6 +5860,7 @@ export class ConversationModel {
     } else {
       this.set(GENERIC_CLEANUP_FIELDS);
     }
+    this.unpin();
 
     if (
       isGroup(this.attributes) &&

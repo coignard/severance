@@ -63,7 +63,6 @@ import {
   getGlobalNotifyWhileMuted,
   getPinnedConversationIds,
   getStoriesEnabled,
-  getSubpersonalityIds,
   getUnreadCountBadgeType,
 } from './items.dom.ts';
 import {
@@ -109,7 +108,7 @@ import { NavTab } from '../../types/Nav.std.ts';
 import { ReadStatus } from '../../messages/MessageReadStatus.std.ts';
 import type { Emoji } from '@signalapp/emoji';
 
-const { isNumber, mapValues, pick } = lodash;
+const { isNumber, mapValues, pick, uniqBy } = lodash;
 
 const log = createLogger('selectors/conversations');
 
@@ -151,7 +150,7 @@ export const getConversationLookup = createSelector(
   }
 );
 
-const getSubpersonalityConversationLookup = createSelector(
+export const getSubpersonalityConversationLookup = createSelector(
   getConversationLookup,
   getUserACI,
   (conversationLookup, ourAci): ConversationLookupType =>
@@ -159,25 +158,6 @@ const getSubpersonalityConversationLookup = createSelector(
       Object.entries(conversationLookup).filter(([, conversation]) =>
         isConversationOfSubpersonality(conversation, ourAci)
       )
-    )
-);
-
-const getSubpersonalityLookup = createSelector(
-  getConversationLookup,
-  getSubpersonalityIds,
-  (conversationLookup, subpersonalityIds): ConversationLookupType =>
-    pick(conversationLookup, ...subpersonalityIds)
-);
-
-export const getSearchableConversations = createSelector(
-  getConversationLookup,
-  getSubpersonalityIds,
-  (conversationLookup, subpersonalityIds): Array<ConversationType> =>
-    Object.values(conversationLookup).filter(
-      conversation =>
-        conversation.type === 'group' ||
-        conversation.isDialogue ||
-        subpersonalityIds.includes(conversation.id)
     )
 );
 
@@ -205,6 +185,17 @@ const getConversationsByGroupId = createSelector(
 export const getAllConversations = createSelector(
   getConversationLookup,
   (lookup): Array<ConversationType> => Object.values(lookup)
+);
+
+export const getSearchableConversations = createSelector(
+  getAllConversations,
+  getUserACI,
+  (conversations, ourAci): Array<ConversationType> =>
+    conversations.filter(
+      conversation =>
+        !conversation.isDialogue ||
+        isConversationOfSubpersonality(conversation, ourAci)
+    )
 );
 
 export const getSafeConversationWithSameTitle = createSelector(
@@ -758,6 +749,7 @@ function canComposeConversation(
 ): boolean {
   return (
     !isReservedConversation(conversation) &&
+    !conversation.isDialogue &&
     !conversation.isBlocked &&
     !conversation.removalStage &&
     !conversation.terminated &&
@@ -860,11 +852,11 @@ export const getAllChatFoldersUnreadStats: StateSelector<AllChatFoldersUnreadSta
 export const getAllChatFoldersMutedStats: StateSelector<AllChatFoldersMutedStats> =
   createSelector(
     getCurrentChatFolders,
-    getAllConversations,
-    (currentChatFolders, allConversations) => {
+    getSubpersonalityConversationLookup,
+    (currentChatFolders, conversationLookup) => {
       return countAllChatFoldersMutedStats(
         currentChatFolders,
-        allConversations
+        Object.values(conversationLookup)
       );
     }
   );
@@ -884,7 +876,7 @@ export const getAllChatFoldersMutedStats: StateSelector<AllChatFoldersMutedStats
  * @testexport
  */
 export const getComposableContacts = createSelector(
-  getSubpersonalityLookup,
+  getConversationLookup,
   (conversationLookup: ConversationLookupType): Array<ConversationType> => {
     const serviceIdsInGroups = getServiceIdsInGroups(conversationLookup);
     return Object.values(conversationLookup).filter(
@@ -896,7 +888,7 @@ export const getComposableContacts = createSelector(
 );
 
 export const getCandidateContactsForNewGroup = createSelector(
-  getSubpersonalityLookup,
+  getConversationLookup,
   (conversationLookup: ConversationLookupType): Array<ConversationType> => {
     const serviceIdsInGroups = getServiceIdsInGroups(conversationLookup);
     return Object.values(conversationLookup).filter(
@@ -908,8 +900,18 @@ export const getCandidateContactsForNewGroup = createSelector(
   }
 );
 
+export const getForwardableConversations = createSelector(
+  getAllComposableConversations,
+  getCandidateContactsForNewGroup,
+  (conversations, contacts): Array<ConversationType> =>
+    uniqBy(
+      [...conversations, ...contacts],
+      ({ id, serviceId }) => serviceId ?? id
+    )
+);
+
 export const getComposableGroups = createSelector(
-  getSubpersonalityConversationLookup,
+  getConversationLookup,
   (conversationLookup: ConversationLookupType): Array<ConversationType> => {
     const serviceIdsInGroups = getServiceIdsInGroups(conversationLookup);
     return Object.values(conversationLookup).filter(
@@ -1092,7 +1094,10 @@ export const getComposeSelectedContacts = createSelector(
   getConversationLookup,
   getGroupCreationComposerState,
   (conversationLookup, composerState): Array<ConversationType> =>
-    deconstructLookup(conversationLookup, composerState.selectedConversationIds)
+    deconstructLookup(
+      conversationLookup,
+      composerState.selectedConversationIds
+    ).filter(({ isMe }) => !isMe)
 );
 
 // This is where we will put Conversation selector logic, replicating what

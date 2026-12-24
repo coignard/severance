@@ -10,10 +10,14 @@ type PreferencesListProps = Readonly<{
   accessibilityLabel?: string;
   label?: string;
   footerDescription?: ReactNode;
+  hidden?: boolean;
   children: ReactNode;
 }>;
 
 export function PreferencesList(props: PreferencesListProps): ReactNode {
+  if (props.hidden) {
+    return null;
+  }
   return (
     <AxoList.Root accessibilityLabel={props.accessibilityLabel}>
       {props.label != null && (
