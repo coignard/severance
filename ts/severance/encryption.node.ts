@@ -26,7 +26,7 @@ export async function deriveKey(
     type: argon2id,
     version: 0x13,
     memoryCost: 2 ** 20,
-    timeCost: 4,
+    timeCost: 12,
     parallelism: 4,
     hashLength: 32,
     salt,
