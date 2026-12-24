@@ -124,10 +124,6 @@
     &:focus-visible {
       outline: none;
     }
-
-    &[data-focus-visible='true'] {
-      border: $border-size solid variables.$color-ultramarine;
-    }
   }
 
   // Note: This is referenced in ModalHost to ensure 'external' clicks on it still work
